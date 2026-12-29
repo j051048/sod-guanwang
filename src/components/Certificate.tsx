@@ -11,11 +11,16 @@ const scans: Record<string, {
   business:   {width:1280, height:1761, left:10,  top:31, right:53, bottom:20},
 };
 
-type Props = Pick<ImgHTMLAttributes<HTMLImageElement>, 'loading' | 'onError'> & {
-  src: string; alt: string;
+export function scanRatio(src: string) {
+  const scan = scans[src.split('/').pop()!.split('.')[0]];
+  return scan && (scan.width - scan.left - scan.right) / (scan.height - scan.top - scan.bottom);
+}
+
+type Props = Pick<ImgHTMLAttributes<HTMLImageElement>, 'loading' | 'onError' | 'onLoad'> & {
+  src: string; alt: string; preview?: string;
 };
 
-export default function Certificate({src, alt, ...props}: Props) {
+export default function Certificate({src, alt, preview, ...props}: Props) {
   const name = src.split('/').pop()!.split('.')[0];
   const scan = scans[name];
   if (!scan) return <img src={src} alt={alt} draggable={false} {...props}/>;
@@ -30,7 +35,9 @@ export default function Certificate({src, alt, ...props}: Props) {
   return <span className={s.fit} data-certificate={name} style={style}>
     <picture className={s.paper} data-paper="">
       {src.endsWith('.webp') && <source media="(max-width: 780px)" type="image/avif" srcSet={'/media/'+name+'-sm.avif'} />}
-      <img src={src} alt={alt} draggable={false} {...props} />
+      <img src={src} alt={alt} draggable={false} width={scan.width} height={scan.height}
+        style={preview ? {backgroundImage: 'url("' + preview + '")', backgroundSize: '100% 100%'} : undefined}
+        {...props} />
     </picture>
   </span>;
 }

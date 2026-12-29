@@ -101,7 +101,12 @@
 .copy:not([hidden]) { text-decoration:none }
 .copy svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6 }
 .copy:hover { color:white }
-.tel { color:var(--plum) }
+.heading { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
+.heading .tel { color:var(--plum); text-decoration:none; gap:9px; line-height:1.4; font-size:13px }
+.tel svg { color:#895d2f }
+.tel strong { display:block; font-size:16px; letter-spacing:.025em; font-weight:550; font-variant-numeric:tabular-nums }
+.form :is(input,select,textarea) { scroll-margin-block:42px 18px }
+@media (hover:hover) { .tel:hover strong { text-decoration:underline; text-underline-offset:.2em } }
 @media(prefers-reduced-motion:no-preference) {
   .landscape img { animation:develop 1.45s var(--ease) }
   .intro h1,.kicker,.intro p,.address { animation:arrive .8s var(--ease) backwards }
@@ -254,14 +259,14 @@
 @media (max-width:899px) {
   .contact { grid-template-columns:100%;grid-template-rows:auto auto auto; min-height:0 }
   .intro,.landscape { grid-area:1/1 }
-  .landscape::after { background:linear-gradient(110deg,#24152ec4, #27223568 60%,#24112445) }
-  .landscape img { object-position:0 76%;transform-origin:left center;scale:1.22 }
-  .intro { padding:clamp(45px,8vw,65px) var(--gutter) }
+  .landscape::after { background:linear-gradient(110deg,#24152ec4, #27223572 60%,#24112484) }
+  .landscape img { object-position:0 76%;transform-origin:left center;scale:1.19 }
+  .intro { padding:clamp(28px,5svh,60px) var(--gutter) }
   .kicker { font-size:18px;gap:12px }
   .intro h1 { font-size:clamp(39px,10vw,64px);margin:.35em 0 }
   .intro p { font-size:clamp(14px,3.75vw,18px);letter-spacing:0 }
-  .stamp { width:clamp(102px,27vw,185px);right:var(--gutter);bottom:calc(50% - 33px) }
-  .formArea { grid-area:2/1;padding:clamp(36px,5vw,55px) var(--gutter) 44px }
+  .stamp { width:clamp(96px,30vw,185px);right:var(--gutter); top:50%; translate:0 -50%; filter:drop-shadow(0 1px 3px #32183f88) }
+  .formArea { grid-area:2/1;padding:clamp(22px,3.4svh,44px) var(--gutter) 36px }
   .formArea h2 { font-size:clamp(29px,6vw,38px) }
   .address {
     grid-area:3/1;
@@ -276,14 +281,40 @@
   .copy:hover { color:#70437c }
 }
 @media (max-width:555px) {
-  .fields { gap:22px }
+  .form,.fields { gap:18px }
+  .form textarea { resize:none; height:7.3em }
+  .form select,.form textarea,.form .fields input:not([hidden]) { font-size:16px }
+  .heading h2 { font-size:clamp(24px,7.6vw,32px) }
+  .consent { gap:5px }
+  .consent input { width:20px;height:20px }
+  .consent label,.privacy,.tel,.copy,.address a { touch-action:manipulation }
+  .heading .tel:active,.copy:active { color:#885828 }
+  .local { text-wrap:pretty }
   .receipt .actions { width:100% }
   .actions :global(.ui-buttonc[data-size=lg]) { width:100% }
+  /* Leave room for the explanation and copy action until availability resolves. */
+  .help[role=status] { min-height:2lh }
+  .help[role=status] + .actions::after { content:'';width:100%;height:52px }
   .local,.help,.error,.explain,.manual { font-size:.88rem }
+}
+@media(max-width:350px) {
+  .heading .tel { gap:5px }
+  .heading .tel strong { font-size:15px }
+  .heading h2 { font-size:22px }
+}
+@media (min-width:540px) and (max-width:899px) and (max-height:520px) and (orientation:landscape) {
+  .intro { padding-block: 16px }
+  .kicker { font-size:16px }
+  .intro h1 { font-size:clamp(32px,5vw,42px);margin:.14em 0 }
+  .intro p { font-size:15px }
+  .stamp { width:clamp(120px,20vw,148px) }
+  .formArea { padding-block:16px 30px }
+  .form,.fields { gap:16px }
+  .formArea h2 { font-size:28px }
 }
 @media (scripting:none) {
   .form { display:none }
   .formArea p { margin-top:1em;line-height:1.9 }
   .intro { padding-block-end:124px }
-  .stamp { bottom:36px }
+  .stamp { bottom:36px; top:auto; translate:none }
 }

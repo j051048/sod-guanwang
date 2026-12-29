@@ -22,8 +22,20 @@ for(const [name,width,quality,suffix=''] of images) {
     .avif({quality,effort:6,chromaSubsampling:name.includes('bottle')?'4:4:4':'4:2:0'}).toFile(target);
   console.log(target,info.size,'bytes,',Math.round(info.size*100/(await stat(input)).size)+'% of source');
 }
+// Keep the fruit near the same focal point as the wide crop without sending
+// the discarded left half to phones.
+const rose=sharp('public/images/golden-rose.webp');
+const {width:rw,height:rh}=await rose.metadata();
+const cropWidth=Math.min(rw,Math.round(rh*.842));
+await rose.extract({left:Math.round((rw-cropWidth)*.79),top:0,width:cropWidth,height:rh})
+  .resize({width:792,withoutEnlargement:true})
+  .avif({quality:48,effort:6}).toFile('public/media/golden-rose-portrait.avif');
+await sharp('public/images/cellar-portrait.webp')
+  .avif({quality:54,effort:6}).toFile('public/media/cellar-portrait.avif');
 // Keep the verified green mark with full alpha at its largest in-page display resolution.
 await sharp('public/images/shengguomei.webp').resize(300).webp({quality:91,alphaQuality:100,effort:6}).toFile('public/media/mark.webp');
+await sharp('public/images/shengguomei.webp').resize(240)
+  .avif({quality:62,chromaSubsampling:'4:4:4',effort:7}).toFile('public/media/mark.avif');
 await sharp('public/images/shengguomei.webp').resize(64,64,{fit:'contain',background:'#00000000'})
   .png({palette:true,colours:128}).toFile('public/media/icon.png');
 // Derive mobile previews from the original scans. The reader still uses the original PNG.

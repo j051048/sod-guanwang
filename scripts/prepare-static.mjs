@@ -19,16 +19,32 @@ const binaryTypes = {
 const directory='dist/static-cache';
 await fs.mkdir(directory,{recursive:true});
 const entries=[];
+// Resolve versions before hashing the HTML. Preloads, picture candidates and
+// inline CSS must point at exactly the same URL. Never edit Vite's hashed JS.
+const versions=new Map();
+const files=(await fs.readdir('dist/client',{recursive:true})).map(file=>'/'+file.replaceAll('\\','/'));
+files.sort((a,b)=>Number(a.endsWith('.html'))-Number(b.endsWith('.html')) || a.localeCompare(b));
 let packed=0, raw=0, brBytes=0;
-for(const relative of (await fs.readdir('dist/client',{recursive:true})).sort()) {
-  const key='/'+relative.replaceAll('\\','/');
+for(const key of files) {
   const ext=extname(key);
   if(!(textTypes[ext] || binaryTypes[ext]) || key.includes('/.') || key.startsWith('/documents/') && ext!=='.webp') continue;
-  const data=await fs.readFile('dist/client'+key);
+  let data=await fs.readFile('dist/client'+key);
   if(data.length>1500000) continue;
+  if(ext==='.html'){
+    const html=data.toString().replace(/\/(?:fonts|media|images)\/[\w.-]+\.(?:avif|webp|png|woff2)(?=["'\s),])/g,
+      path=>versions.get(path) || path);
+    data=Buffer.from(html);
+    await fs.writeFile('dist/client'+key,data);
+  }
   const type=textTypes[ext] ? textTypes[ext]+'; charset=utf-8' : binaryTypes[ext];
   const id=createHash('sha256').update(data).digest('hex').slice(0,24);
   const item={key,type,id};
+  // Document scans have their own freshness policy and client-side srcsets.
+  if ((key.startsWith('/media/') && !/^\/media\/(production|business|artwork)-sm\.avif$/.test(key)) ||
+      ext==='.woff2' || /^\/images\/(clouds(-medium)?|inscription|cellar(-portrait|-medium)?)\.webp$/.test(key)) {
+    item.version='?v='+id;
+    versions.set(key,key+item.version);
+  }
   if (textTypes[ext] && data.length>512) {
     const [br,gz]=await Promise.all([
       compress(data,{params:{[constants.BROTLI_PARAM_QUALITY]:9,[constants.BROTLI_PARAM_MODE]:constants.BROTLI_MODE_TEXT}}),

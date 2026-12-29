@@ -1,6 +1,23 @@
 const radians = Math.PI / 180;
 const wrap = (angle:number) => ((angle%360)+360)%360;
 
+// A browser can suppress the first synthetic click immediately after a fling.
+// Handle a stationary touch on release, keeping native keyboard clicks intact.
+export function enablePostDragTap(control:HTMLElement, signal?:AbortSignal){
+  let start:Touch|undefined;
+  control.addEventListener('touchstart',event=>{
+    start=event.touches.length===1 ? event.touches[0] : undefined;
+  },{signal,passive:true});
+  control.addEventListener('touchend',event=>{
+    const finger=event.changedTouches[0];
+    if(!start || event.touches.length || !event.cancelable || finger.identifier!==start.identifier)return;
+    if(Math.hypot(finger.clientX-start.clientX,finger.clientY-start.clientY)>10)return;
+    event.preventDefault();
+    const action=control instanceof HTMLLabelElement ? control.control : control;
+    action?.click();
+  },{signal,passive:false});
+}
+
 export function mountBottle(root:HTMLElement){
   const canvas = root.querySelector('canvas')!;
   const poster = root.querySelector('img')!;
@@ -100,6 +117,9 @@ export function mountBottle(root:HTMLElement){
 
   function grab(event:PointerEvent){
     if(event.button!==0 || !event.isPrimary || drag) return;
+    // A thumb can start anywhere on the dial. Leave the controls and vertical scroll alone.
+    if(event.target!==canvas && (event.pointerType!=='touch' ||
+        (event.target as Element).closest('figcaption'))) return;
     canvas.setPointerCapture(event.pointerId);
     spin=undefined;
     intro=0;
@@ -167,12 +187,17 @@ export function mountBottle(root:HTMLElement){
       alpha:true,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:false,
     });
     if(!ctx) return fallback();
+    // Start the label download alongside the renderer, after the WebGL and data checks.
+    const foil=new Image();
+    foil.decoding='async';
+    foil.fetchPriority='low';
+    foil.src='/study/foil.webp?v=sgm2';
     const {bottleScene}=await import('./bottleScene');
     if(abort.signal.aborted) return;
     // Size the surface without exposing a slider before its handlers are ready.
     canvas.style.visibility='hidden';
     canvas.hidden=false;
-    const model=await bottleScene(canvas,ctx);
+    const model=await bottleScene(canvas,ctx,foil);
     if(abort.signal.aborted) { model.dispose(); return; }
     scene=model;
     scene.paint(0);
@@ -183,7 +208,7 @@ export function mountBottle(root:HTMLElement){
       intro=performance.now();schedule();
     }
     resize.observe(canvas);
-    canvas.addEventListener('pointerdown',grab,options);
+    root.addEventListener('pointerdown',grab,options);
     canvas.addEventListener('pointermove',move,options);
     canvas.addEventListener('pointerup',release,options);
     canvas.addEventListener('pointercancel',release,options);
@@ -198,8 +223,10 @@ export function mountBottle(root:HTMLElement){
       }
       event.preventDefault();
     },options);
-    dock.querySelectorAll<HTMLButtonElement>('[data-rotate]').forEach(button=>
-      button.addEventListener('click',()=>step(Number(button.dataset.rotate)),options));
+    dock.querySelectorAll<HTMLButtonElement>('[data-rotate]').forEach(button=>{
+      button.addEventListener('click',()=>step(Number(button.dataset.rotate)),options);
+      enablePostDragTap(button,abort.signal);
+    });
   }
 
   canvas.addEventListener('webglcontextlost',fallback,options);

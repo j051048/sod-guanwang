@@ -2,13 +2,13 @@
 const scenes = [
   {image:'forest-bottle', mobile:'forest-bottle-portrait', alt:'圣果酶原液紫金包装的山野创意示意图',
     label:'贵州 · 台江', english:'TAIJIANG, GUIZHOU', title:['山果入坛','时间成味'],
-    description:'圣果酶原液，来自贵州台江的植物 SOD 发酵饮品。', cta:'探索圣果酶原液', href:'/product', caption:'包装示意，以实物为准'},
+    description:['来自贵州台江的圣果酶原液，','一款植物 SOD 发酵饮品。'], cta:'探索圣果酶原液', href:'/product', caption:'包装示意，以实物为准'},
   {image:'golden-rose', mobile:'golden-rose', alt:'晨光下金黄刺梨的创意特写',
     label:'山野果实', english:'THE HARVEST', title:['山林之间','果实初熟'],
-    description:'刺梨、猕猴桃、杨梅与桑椹，在一瓶原液中相遇。', cta:'翻阅四果图鉴',href:'#orchard',caption:'原料意象 · 刺梨'},
+    description:['刺梨、猕猴桃、杨梅与桑椹，','在一瓶原液中相遇。'], cta:'翻阅四果图鉴',href:'#orchard',caption:'原料意象 · 刺梨'},
   {image:'cellar', mobile:'cellar-portrait',alt:'圣心生物陶坛窖藏长廊',
     label:'陶坛窖藏',english:'THE CELLAR',title:['一坛一藏','静候发酵'],
-    description:'走进台江的陶坛长廊，看看果蔬如何酿成原液。', cta:'走进发酵工艺',href:'#cellar',caption:'贵州台江 · 陶坛窖藏室'},
+    description:['走进台江的陶坛长廊，','看看果蔬如何酿成原液。'], cta:'走进发酵工艺',href:'#cellar',caption:'贵州台江 · 陶坛窖藏室'},
 ];
 ---
 <section class="cover" aria-label="圣果酶原液" aria-roledescription="轮播" data-cover>
@@ -21,6 +21,7 @@ const scenes = [
           <source type="image/avif" srcset="/media/forest-bottle.avif"/>
           <img src={'/images/'+image+'.webp?v=sgm'} alt={alt} fetchpriority="high" draggable="false"/>
         </> : <template>
+          <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset={i===1 ? '/media/golden-rose-portrait.avif' : '/media/cellar-portrait.avif'} />
           {i===1 && <source type="image/avif" srcset="/media/golden-rose-sm.avif 940w, /media/golden-rose.avif 1550w" sizes="100vw" />}
           <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp'}/>
           <img src={'/images/'+image+'.webp'} alt={alt} decoding="async" draggable="false"/>
@@ -36,7 +37,7 @@ const scenes = [
       <div class="scene-copy" hidden={i!==0}>
         <p class="place"><i></i>{label}<span lang="en">{english}</span></p>
         <h1>{title.map(line=><span class="mask"><span>{line}</span></span>)}</h1>
-        <p class="description">{description}</p>
+        <p class="description">{description.map(line=><span>{line}</span>)}</p>
         <a class="explore" href={href}>{cta}
           <svg viewBox="0 0 28 20" width="28" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 10h25M18 2l8 8-8 8"/></svg>
         </a>
@@ -50,7 +51,7 @@ const scenes = [
       <button aria-label="下一个场景" data-direction="1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 9h23m-8-8 8 8-8 8"/></svg></button>
       <div class="counter" aria-hidden="true"><span>01</span><i></i>03</div>
     </div>
-    <a class="down" href="#orchard">从刺梨开始<svg viewBox="0 0 17 25" width="16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M8.5 1v22M1 16l7.5 7.5L16 16"/></svg></a>
+    <a class="down" href="#orchard"><span>从刺梨开始</span><svg viewBox="0 0 17 25" width="16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M8.5 1v22M1 16l7.5 7.5L16 16"/></svg></a>
     <div class="legend">
       <span class="caption">{scenes.map(({caption},i)=><span hidden={i!==0}>{caption}</span>)}</span>
       <button type="button" class="inspect" data-magnify aria-pressed="false" aria-label="放大画面细节" title="放大镜 · 拖动或用方向键移动">
@@ -199,21 +200,22 @@ const scenes = [
     .scene:first-child::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#051b1e8c,transparent 64%)}
   }
   @media(max-aspect-ratio:9/10) {
-    .cover{align-items:flex-start;--inset:7vw;min-height:690px}
+    .cover{align-items:flex-start;--inset:6.5vw;min-height:510px}
     .scene:first-child{top:0}
     .scene:first-child img{object-position:65% 71%}
     .scene:nth-child(n+2){background:linear-gradient(170deg,#0b2525,#374124)}
     .scene:nth-child(3){background:linear-gradient(170deg,#151e21,#604636)}
-    .scene:nth-child(n+2) img{position:absolute;bottom:0;height:71%;object-position:76% 60%;mask-image:linear-gradient(transparent,#000 33%)}
+    .scene:nth-child(n+2) img{position:absolute;bottom:0;height:67%;object-position:79% 60%;mask-image:linear-gradient(transparent,#000 33%)}
     .scene:nth-child(3) img{height:77%;object-position:50% 45%}
     .landscape::after{background:linear-gradient(180deg,#031c20b3,transparent 60%,transparent 84%,#051112a0),linear-gradient(90deg,#09201c59 12%,transparent 64%)}
     .cover-body{width:84%;margin-top:max(calc(var(--header) + 42px),15svh)}
     h1{font-size:clamp(56px,min(14.9vw,8.3svh),89px);letter-spacing:.04em;margin:.36em 0}
     .description{font-size:clamp(15px,2.5vw,20px);max-width:14em}
+    .description span{display:block}
     .explore{padding:.95em 1.15em;font-size:15px;gap:1em}
     .explore svg{width:21px}
     .legend{position:absolute;bottom:calc(100% + 14px);right:0;font-size:11px;gap:8px}
-    .inspect{width:40px}
+    .inspect{width:44px}
     .inspect svg{width:19px}
     .loupe{width:clamp(140px,43vw,284px)}
     .down{position:static;translate:none;font-size:13px;gap:9px}
@@ -221,7 +223,7 @@ const scenes = [
     .pager button{width:44px}
     .counter{gap:.6em;margin-left:.45em}
     .counter i{width:44px}
-    .controls{bottom:3.3svh}
+    .controls{bottom:max(14px,3svh,env(safe-area-inset-bottom))}
     .scene:nth-child(n+2)::after{content:'';position:absolute;inset:0;background:linear-gradient(145deg,#100d14aa 18%,transparent 81%)}
   }
   @media(max-aspect-ratio:9/10) and (min-aspect-ratio:.62/1){
@@ -231,17 +233,73 @@ const scenes = [
     .cover-body{margin-top:calc(var(--header) + 4.7svh)}
     h1{font-size:min(11.8vw,8svh)}
   }
-  @media(max-width:480px) and (max-aspect-ratio:9/10){
-    .description{font-size:14px;max-width:13em}
-    .explore{font-size:14px;margin-top:20px}
+  @media(max-width:680px) and (max-aspect-ratio:9/10){
+    .cover-body{margin-top:calc(var(--header) + clamp(20px,5svh,52px))}
+    h1{font-size:clamp(42px,min(15.2vw,8.35svh),72px);line-height:1.12;margin:.32em 0}
     .place{font-size:12px;gap:.85em}
-    .legend{bottom:calc(100% + 7px)}
+    .description{font-size:clamp(13px,3.65vw,16px);max-width:14em;line-height:1.7;letter-spacing:.025em;text-wrap:balance}
+    .explore{min-height:44px;font-size:clamp(13px,3.6vw,16px);margin-top:clamp(14px,2.5svh,26px);gap:.8em}
+    .scene:first-child img{object-position:62% 86%}
+    .landscape::after{background:linear-gradient(180deg,#031c20b3,transparent 55%,transparent 78%,#031013ee),linear-gradient(90deg,#09201c59 12%,transparent 64%)}
+    .controls{gap:8px}
+    .legend{display:contents}
+    .caption{position:absolute;bottom:calc(100% + 10px);left:0;letter-spacing:.06em}
+    .pager{gap:6px}
+    .counter{font-size:13px;gap:6px;margin-left:5px}
+    .counter i{width:clamp(32px,9vw,50px)}
+    .down{order:1;justify-content:center;gap:6px;letter-spacing:.05em;min-width:44px}
+    .inspect{margin-left:auto}
+    .pager button:active,.inspect:active,.explore:active{transition-duration:65ms;background-color:#f3d69d;color:var(--plum)}
   }
-  @media(max-width:370px){.counter{display:none}.cover-body{margin-top:110px}.explore{font-size:13px;gap:.46em;padding-inline:.87em}.description{max-width:12em}}
+  @media(max-width:376px) and (max-aspect-ratio:9/10){
+    .down span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .controls{gap:6px}
+    .explore{padding-inline:.95em;gap:.5em}
+    .counter{margin-left:1vw}
+    .place span{letter-spacing:.13em}
+  }
+  @media(max-width:680px) and (max-height:700px) and (max-aspect-ratio:9/10){
+    .cover-body{margin-top:calc(var(--header) + 3.3svh)}
+    .scene:first-child{left:5%;mask-image:linear-gradient(90deg,transparent,#000 20%)}
+    .scene:first-child img{object-position:65% 86%}
+    .description{font-size:13px}
+    .explore{font-size:13px;margin-top:12px}
+    .caption{bottom:calc(100% + 5px)}
+  }
   @media(max-height:620px) and (orientation:landscape){
-    .cover{min-height:535px}.scene:first-child{top:38px}.cover-body{margin-top:36px}
-    h1{font-size:clamp(46px,9.8svh,62px)}.description,.explore{font-size:14px}.explore{margin-top:16px}.place{font-size:12px}.legend{font-size:10px}
-    .controls{bottom:16px}.pager button{width:40px}
+    .cover{--inset:5.5vw;min-height:320px}
+    .cover-body{margin-top:calc(var(--header) - 48px);width:52%}
+    .scene:first-child{left:auto;right:2%;width:min(100%,159svh);top:calc(var(--header) - 16px);mask-image:linear-gradient(to right,transparent,#000 17%,#000 88%,transparent),linear-gradient(transparent,#000 10%,#000 88%,transparent);mask-composite:intersect}
+    .scene:first-child img{object-position:63% 11%}
+    .scene:nth-child(2) img{object-position:60% 53%}
+    .landscape::after{background:linear-gradient(#031c20a1,transparent 28%,transparent 75%,#031013c4),linear-gradient(90deg,#071e21aa,transparent 74%)}
+    h1{font-size:clamp(33px,10svh,60px);margin:.18em 0;letter-spacing:.02em}
+    .description,.explore{font-size:13px}.description{max-width:100%;line-height:1.5;text-wrap:balance}
+    .description span{display:block}
+    .explore{min-height:44px;margin-top:3svh;padding:.65em 1.25em;gap:1em}.place{font-size:11px}.legend{font-size:10px;gap:6px}
+    .controls{bottom:max(6px,2svh,env(safe-area-inset-bottom))}.pager button{width:44px}
+    .counter{margin-left:2px;gap:6px;font-size:12px}.counter i{width:40px}
+    .down{font-size:12px;gap:6px;letter-spacing:.05em}
+    .loupe{width:min(38svh,200px)}
+  }
+  @media(max-height:420px) and (orientation:landscape){
+    .scene:first-child{width:min(100%,146svh);right:5%;top:44px;bottom:28px}
+    .scene:first-child img{object-position:63% 30%}
+    .legend{display:contents}
+    .caption{position:absolute;right:10%;font-size:10px}
+    .cover-body{margin-top:6px}
+    .explore{margin-top:8px}
+  }
+  @media(max-height:370px) and (orientation:landscape){
+    .place{display:none}
+    .description{font-size:12px}
+    .caption{right:11%}
+  }
+  @media(hover:none) and (prefers-reduced-motion:no-preference){
+    .scene-copy .mask span{animation-duration:.48s}
+    .scene-copy .mask+.mask span{animation-delay:.045s}
+    .scene-copy p,.scene-copy .explore{animation-duration:.36s;animation-delay:0s}
+    .cover[data-sliding] .light i{animation-play-state:paused}
   }
   @media(scripting:none){.pager{display:none}.controls{justify-content:flex-end}}
 </style>

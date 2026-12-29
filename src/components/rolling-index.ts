@@ -1,12 +1,13 @@
 // Keep the static digits until the first gesture. A slow module must never delay input.
 import type NumberFlow from 'number-flow';
+import {dataLimited} from './network';
 
 export function rollingIndex(label: HTMLElement, initial: number, digits=2) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let current=initial;
   let flow:NumberFlow|undefined, pending=false;
   function enable(){
-    if(flow || pending || reduced.matches || !label.getClientRects().length) return;
+    if(flow || pending || reduced.matches || dataLimited() || !label.getClientRects().length) return;
     pending=true;
     import('number-flow').then(({default:Flow,canAnimate})=>{
       if(!canAnimate || !label.isConnected || reduced.matches) return;

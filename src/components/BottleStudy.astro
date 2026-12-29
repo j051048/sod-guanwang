@@ -35,11 +35,6 @@
   </figcaption>
 </figure>
 
-<script>
-  import { mountBottle } from './bottleController';
-  document.querySelectorAll<HTMLElement>('[data-bottle-study]').forEach(mountBottle);
-</script>
-
 <style>
   .bottle-study { position:absolute;inset:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;isolation:isolate; }
   .dial { position:absolute;top:45%;left:50%;translate:-50% -50%;width:min(40vw,69svh,720px);aspect-ratio:1;pointer-events:none;color:#aa723f;animation:bloom .92s var(--ease) backwards; }
@@ -66,12 +61,26 @@
   .rotation button[data-rotate="1"]:hover svg { transform:translateX(4px); }
   .rotation button[data-rotate="0"]:hover { text-decoration:underline;text-underline-offset:.3em; }
   @media(max-width:1050px) { .dial{width:43vw} }
-  @media(max-width:780px) {
-    .dial{width:min(80vw,calc(100svh - 436px),505px);min-width:min(74vw,335px);top:43%}
-    [data-angle]{font-size:clamp(15px,4.5vw,21px)}
+  @media(pointer:coarse) {
+    .bottle-study:has(canvas:not([hidden])) {touch-action:pan-y pinch-zoom;user-select:none}
+    .rotation button:active {background:#7a472112;border-radius:50%}
+    .rotation button[data-rotate="0"]:active{border-radius:22px}
   }
-  @media(max-width:380px) {
-    .bottle-study figcaption { gap:6px;font-size:11px; }
-    .rotation button { min-width:38px; }
+  @media(max-width:780px),(max-width:960px) and (max-height:520px) {
+    .bottle-study{--caption-gap:clamp(6px,1.3svh,15px);container-type:size}
+    .bottle-study figcaption{gap:clamp(5px,2vw,14px);margin-top:var(--caption-gap);font-size:clamp(12px,3.3vw,14px)}
+    .dial{width:min(82vw,calc(100cqh - var(--caption-gap) - 58px),505px);top:calc((100% - var(--caption-gap) - 44px)/2)}
+    [data-angle]{font-size:clamp(15px,4.5vw,21px)}
+    .rotation button{min-width:44px}
+    .rotation:after{margin-left:0}
+  }
+  @media(min-width:560px) and (max-width:960px) and (max-height:520px) {
+    .dial{width:min(36vw,calc(100cqh - 62px))}
+    [data-angle]{font-size:16px}
+    .bottle-study figcaption{font-size:12px;gap:5px}
+  }
+  @media(min-width:560px) and (max-width:610px) and (max-height:520px) {
+    .bottle-study figcaption{font-size:11px}
+    .rotation{gap:0}
   }
 </style>

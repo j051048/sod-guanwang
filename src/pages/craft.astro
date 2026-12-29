@@ -106,8 +106,10 @@ import MountainLines from '../components/MountainLines.astro';
     dial.classList.add('engaged');
     paint(slider.valueAsNumber);
   });
-  slider.addEventListener('pointerdown',event=>{
+  dial.addEventListener('pointerdown',event=>{
     if(pointer || !event.isPrimary || event.button!==0) return;
+    // The grip extends outside the photo at both ends of the range.
+    if(event.target!==slider && !grip.contains(event.target as Node)) return;
     event.preventDefault();
     const box=slider.getBoundingClientRect();
     const handle=grip.getBoundingClientRect();
@@ -117,7 +119,7 @@ import MountainLines from '../components/MountainLines.astro';
       offset:Math.abs(delta)<=handle.width/2 ? delta : 0,dragging:false
     };
     slider.setPointerCapture(event.pointerId);
-    slider.focus({preventScroll:true});
+    if(event.pointerType!=='touch') slider.focus({preventScroll:true});
   });
   function release(){
     if(!pointer) return;
@@ -146,7 +148,7 @@ import MountainLines from '../components/MountainLines.astro';
   slider.addEventListener('pointerup',event=>{
     if(pointer?.id!==event.pointerId) return;
     dial.classList.add('engaged');
-    const offset=pointer.dragging ? pointer.offset : 0;
+    const offset=pointer.offset;
     paint(Math.round((event.clientX-pointer.left-offset)*100/pointer.width));
     release();
   });
@@ -255,6 +257,7 @@ import MountainLines from '../components/MountainLines.astro';
     clip-path:circle(50%);
   }
   .dial.ready :is(.carrier,input) { display:block; }
+  .dial.ready .grip {pointer-events:auto;cursor:ew-resize;touch-action:pan-y pinch-zoom;user-select:none}
   .dial:has(input:focus-visible) .grip { outline:2px solid #fff; outline-offset:4px; }
   .dial.dragging .grip { transform:scale(1.12,1.04); }
   .dial.dragging .grip svg { transform:scaleX(1.26); }
@@ -330,6 +333,7 @@ import MountainLines from '../components/MountainLines.astro';
       grid-template-columns:100%;
       grid-template-rows:auto auto auto;
       justify-items:center;
+      min-height:min(calc(100svh - var(--header)),1080px);
       padding:clamp(30px,5.1svh,60px) var(--gutter) clamp(28px,4.8svh,52px);
       row-gap:clamp(20px,3.3svh,32px);
     }
@@ -341,7 +345,7 @@ import MountainLines from '../components/MountainLines.astro';
     h1 span+span { margin:0; }
     h1 em { margin:0 .3em; font-size:.68em; vertical-align:6%; }
     .lede { font-size:clamp(14px,3.9vw,17px); line-height:1.75; }
-    .folio { grid-area:auto; width:clamp(242px,min(76vw,38svh),435px); margin-top:4.8%; }
+    .folio { grid-area:auto; width:clamp(242px,min(79vw,40svh),435px); margin-top:4.8%; }
     .hint::before,.hint::after { width:clamp(20px,7vw,46px); }
     figcaption { margin-top:12%; }
     .index { justify-content:center; gap:clamp(20px,6vw,40px); }
@@ -356,8 +360,44 @@ import MountainLines from '../components/MountainLines.astro';
     .arrow { width:clamp(73px,21vw,120px); }
   }
   @media (max-width:740px) and (max-height:700px) {
-    .cover-inner { min-height:calc(100svh - var(--header)); padding-block:22px; row-gap:15px; }
+    .cover-inner { padding-block:clamp(12px,calc(10svh - 44px),22px); row-gap:clamp(10px,calc(5svh - 18px),15px); }
     .folio { width:clamp(222px,min(74vw,36svh),270px); }
-    h1 { margin-block:.28em; }
+    h1 { margin-block:.28em; font-size:clamp(36px,min(11.8vw,6.5svh),46px); }
+    .lede{line-height:1.64;font-size:clamp(14px,2.25svh,16px)}
+  }
+  @media(min-width:560px) and (max-width:960px) and (max-height:520px) {
+    .cover-inner {
+      grid-template-columns:1fr 1fr;
+      grid-template-rows:auto auto;
+      justify-items:start;
+      min-height:calc(100svh - var(--header));
+      padding:14px var(--gutter) 8px;
+      gap:clamp(8px,4svh,20px) 2vw;
+    }
+    .words{text-align:left}
+    .words .eyebrow{justify-content:flex-start;font-size:15px}
+    .words .eyebrow::after{display:none}
+    h1{font-size:clamp(36px,min(6.4vw,12svh),58px);margin-block:.34em}
+    h1 span{display:inline}
+    h1 span+span{margin:0}
+    h1 em{margin:0 .25em;font-size:.68em;vertical-align:6%}
+    .lede{font-size:clamp(13px,1.95vw,16px);line-height:1.7;letter-spacing:0}
+    .index{justify-content:start;gap:clamp(14px,3vw,28px)}
+    .index a{font-size:clamp(13px,1.9vw,16px);gap:8px;padding-block:6px;min-height:44px}
+    .folio{grid-area:1/2/3;justify-self:center;width:min(35vw,calc((100svh - var(--header) - 48px)/1.16));margin:0}
+    figcaption{font-size:12px;margin-top:11%}
+    .hint{gap:5px}
+    .hint::before,.hint::after{width:14px}
+  }
+  @media(pointer:coarse){
+    .grip{background-color:#281731ce;backdrop-filter:none}
+    .dial.ready:not(.engaged),.rim{animation-duration:.95s}
+    .dial.engaged + figcaption .hint span{opacity:0}
+    .dial.engaged + figcaption .hint [data-split]{opacity:1}
+  }
+  @media(max-width:780px),(max-width:960px) and (max-height:520px){
+    /* Leave the fruit basket and the vanishing point clear of the central handle. */
+    .day img{transform-origin:100% 46%;transform:translateX(calc(100% - var(--craft-split))) scale(1.13)}
+    .night{object-position:36% center}
   }
 </style>

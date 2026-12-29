@@ -67,7 +67,9 @@ npm.cmd run test:e2e
 
 执行 `npm.cmd run build` 时会同时生成 HTML、静态资源和预压缩缓存。生产环境通过 `npm.cmd start` 或 Dockerfile 默认命令启动 [server.mjs](server.mjs)。Coolify 若设过覆盖启动命令，需确保该命令也指向这个入口。直接启动 Astro 的内部入口会跳过缓存与压缩。
 
-浏览器每次访问 HTML 都会验证版本，静态图片和字体可复用一小时。替换同名图片后如需立即生效，请同时更新资源路径。带内容指纹的脚本使用长期缓存。原件由 Astro 响应，支持 PDF 分段请求。咨询 API 与健康检查始终禁用缓存。内存缓存仅收录构建清单中的公开文件，按未压缩和压缩数据合计限制为 24 MiB。
+首页、产品、原料与工艺、关于圣心的 HTML 使用 60 秒缓存，过期后验证 ETag。品质档案、商务合作、证照与检测报告每次复用前都要验证，原始 PDF 保留分段请求。咨询 API 与健康检查始终禁用缓存。内存缓存仅收录构建清单中的公开文件，按原始和预压缩数据合计限制为 24 MiB。
+
+构建脚本为字体、常用展示图片和标识生成内容版本号。版本与当前文件匹配时，浏览器可缓存一年。带指纹的脚本也长期缓存。未标版本的普通图片默认缓存一小时。替换图片后重新构建，保留查询参数。若反向代理配置了额外缓存，请遵循源站缓存头。详见 [V5.2 手机逐页检查和复访实测](docs/mobile.md)。
 
 详见 [V5 首访、复访和本地服务性能报告](docs/performance.md)。浏览器回归测试包含六个页面的首屏传输预算和缓存行为检查。
 
@@ -83,7 +85,8 @@ npm.cmd run test:e2e
 - [关于圣心](src/pages/about.astro) 包含 [山形线稿](src/components/MountainLines.astro) 和 [实景影集](src/components/CompanyAlbum.astro)。影集支持滑动、方向键、照片放大和 Esc 关闭。公司和品质页面的检测报告签发日均依据 HC20240614396A 原件第 2 页更新为 2024 年 7 月 3 日。
 - 本次新增的照片和题字局部已包含在源码中。在原始资料目录结构下，可另用 `node scripts/archive-media.mjs` 从原始品牌演示文稿提取相关媒体，需 Python 3 解包和 Sharp 转码。确认原始课件版本、媒体编号和用途后再执行。企业照片用于本地审阅，上线前请核对活动照片、人物肖像和手稿的公开授权。
 - [品质档案](src/components/QualityArchive.tsx) 与 [咨询表单](src/components/ContactForm.tsx) 使用 [affectUI Clean](https://github.com/flohoeller/affectui) 的分段选择、对话框、文本框和按钮。源文件位于 [组件目录](src/components/ui)，保留 [许可](licenses/affectui.txt)。结构、色彩与字体分别在 [页面模板](src/layouts/Layout.astro) 和 [全局样式](src/styles/global.css) 中维护。
-- [原件查看器](src/components/DocumentReader.tsx) 使用 react-zoom-pan-pinch 和按需加载的 PDF.js。支持双指、滚轮、双击和拖动，键盘可用 +、-、0 缩放或复位，左右方向键翻页，Esc 关闭。PDF 从同域完整文件载入，只在当前页面内存中缓存渲染结果。关闭脚本可直接打开原图及 PDF。
+- [原件查看器](src/components/DocumentReader.tsx) 使用 react-zoom-pan-pinch，支持双指、滚轮、双击和拖动。键盘可用 +、-、0 缩放或复位，左右方向键翻页，Esc 关闭。手机上可横滑切换档案，检测报告放大后单指只移动当前页。关闭脚本可直接打开原图及 PDF。
+- 更新完整 PDF 后运行 `node scripts/report-pages.mjs`，将两个分辨率的整份三页 WebP 与 PDF 一起提交。PDF.js 仅用于本地生成，网页预览和高清阅读共用各自的整份图。替换为页数、比例或编号不同的报告时，还要同步更新生成脚本、查看器和档案文字。
 - 品质档案、放大窗口和企业沿革共用[证照展示组件](src/components/Certificate.tsx)。更换扫描件后，按原图像素重新测量印刷边框，在 `scans` 中更新尺寸和四边留白。核对印章、二维码、落款及边框外的监制文字，并在手机和桌面查看实际效果。「打开原图」保留完整扫描件。
 - 原件来自品牌课件《圣果酶SOD·原液源自苗疆的膳食密码AAA - 副本》第 31 页嵌入的图像与原始检测报告 HC20240614396A。仅在原始工作区需要重新提取时执行 `python scripts/documents.py` 和 `node scripts/document-previews.mjs`。部署时直接使用随附文件。标准编号仅见《圣果酶原液生产工艺全解析》第 4 页，未收录标准全文。
 - 首页横竖版山野图、刺梨特写、坛口意象和产品页版画由 AI 辅助制作，对应 `public/images` 下的 `forest-bottle*`、`golden-rose`、`amber-jar` 和 `etching`。这些画面仅作创意展示。图鉴、企业影集、工艺实景和证照材料来自原始资料。部分工艺图片展示相关车间环境。

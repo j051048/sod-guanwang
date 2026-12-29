@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { Button } from './ui/button-clean';
 import { Dialog } from './ui/dialog-clean';
 import { TextField } from './ui/text-field-clean';
@@ -24,6 +24,18 @@ const documents = {
 };
 
 type ContactProps = { business?: string; support?: string; address: string };
+// Enter moves to the next field on touch keyboards. Let the IME consume its
+// own Enter while composing Chinese, and preserve normal desktop submission.
+function advance(event: KeyboardEvent<HTMLInputElement>, next: string) {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing ||
+      !matchMedia('(pointer:coarse)').matches) return;
+  const field = event.currentTarget.form?.elements.namedItem(next);
+  if (field instanceof HTMLElement) {
+    event.preventDefault();
+    field.focus();
+  }
+}
+
 const errorMessage = '未能确认咨询是否送达，请保留当前内容并重试。';
 
 // HTTP previews on a private LAN may not provide randomUUID().
@@ -86,6 +98,34 @@ export default function ContactForm({ business, support, address }: ContactProps
   const resume = useRef(false);
   const contactRef = useRef<HTMLInputElement>(null);
   const request = useRef<{ body: string; id: string } | null>(null);
+
+  useEffect(() => {
+    // Some mobile keyboards resize only the visual viewport, leaving the
+    // focused field underneath them. Correct only an actual overlap.
+    const viewport = window.visualViewport;
+    if (!viewport || !matchMedia('(pointer:coarse)').matches) return;
+    let timer: number;
+    const fit = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const field = document.activeElement;
+        if (!field?.matches('form input:not([type="checkbox"]),form textarea') || viewport.scale !== 1) return;
+        const box = field.getBoundingClientRect();
+        const bottom = viewport.offsetTop + viewport.height - 16;
+        const masthead = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+        const top = Math.max(viewport.offsetTop, masthead) + 34;
+        const dy = box.top < top ? box.top - top : Math.min(box.bottom - bottom, box.top - top);
+        if (box.top < top || box.bottom > bottom) window.scrollBy({ top:dy, behavior:'instant' });
+      }, 120);
+    };
+    viewport.addEventListener('resize', fit);
+    document.addEventListener('focusin', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      document.removeEventListener('focusin', fit);
+      clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -211,7 +251,16 @@ export default function ContactForm({ business, support, address }: ContactProps
 
   return (
     <form className={styles.form} method="post" onSubmit={submit} aria-busy={busy}>
-      <h2 key={heading}>{heading}</h2>
+      <div className={styles.heading}>
+        <h2 key={heading}>{heading}</h2>
+        {phone && <a className={styles.tel} href={`tel:${phone}`}>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5.4 3H8l2 5-2.5 2.4a14 14 0 0 0 6.1 6.1L16 14l5 2v2.6c0 1.4-1.2 2.6-2.6 2.4C10.7 20 4 13.3 3 5.6 2.8 4.2 4 3 5.4 3Z"/>
+          </svg>
+          <span>{intent === 'support' && support ? '售后服务' : '商务咨询'} <strong>{phone}</strong></span>
+        </a>}
+      </div>
       {mode === 'local' && <p className={styles.local}>本地演示 · 请使用测试信息，记录仅保存在本地服务器，不会发送给企业。</p>}
       <div>
         <label className={styles.label} htmlFor="intent">咨询方向</label>
@@ -225,14 +274,16 @@ export default function ContactForm({ business, support, address }: ContactProps
           </select>
         </div>
         {prefix && <p className={styles.explain}>{prefix}</p>}
-        {phone && <a className={styles.tel} href={`tel:${phone}`}>{intent === 'support' && support ? '售后服务' : '商务咨询'}　{phone}</a>}
       </div>
       {enabled && (
         <div className={styles.fields}>
           <TextField label="手机号或邮箱" name="contact" size="lg" required maxLength={120}
+            inputMode="email" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            onKeyDown={event => advance(event, 'city')}
             ref={contactRef} error={invalid || undefined} disabled={busy}
             onChange={() => { setInvalid(''); setProblem(''); }} />
           <TextField label="所在城市（选填）" name="city" size="lg" autoComplete="address-level2"
+            enterKeyHint="next" onKeyDown={event => advance(event, 'message')}
             maxLength={40} disabled={busy} />
           <input hidden type="text" name="website" autoComplete="off" tabIndex={-1} aria-hidden="true" />
         </div>

@@ -2,6 +2,9 @@ import { expect,test } from '@playwright/test';
 
 test('横向拖动先露出下一幕，反向回到起点取消，再次拖动完成切换',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
+  // NumberFlow is optional on constrained connections. Test the animated path
+  // deterministically, independently of Chrome's rolling bandwidth estimate.
+  await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g',downlink:8}}));
   await page.goto('/');
   const cover=page.locator('[data-cover]');
   const slides=cover.locator('.scene');
@@ -31,7 +34,7 @@ test('横向拖动先露出下一幕，反向回到起点取消，再次拖动�
 test('网慢时可反向切回，不会在旧图解码后突然换景',async({page})=>{
   let resume!:()=>void;
   const gate=new Promise<void>(resolve=>{resume=resolve});
-  await page.route('**/media/golden-rose*.avif',async route=>{
+  await page.route('**/media/golden-rose*.avif*',async route=>{
     await gate;
     await route.continue();
   });

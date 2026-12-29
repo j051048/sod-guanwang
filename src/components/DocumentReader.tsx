@@ -1,71 +1,26 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
-import Certificate from './Certificate';
+import Certificate, { scanRatio } from './Certificate';
+import { usePageSwipe } from './DocumentReaderSwipe';
 import s from './DocumentReader.module.css';
 
 export const reportUrl = '/documents/HC20240614396A.pdf';
 
-// One complete, unchanged report. Only the report tab loads PDF.js and its local worker.
-async function loadReport() {
-  const [pdf, worker] = await Promise.all([
-    import('pdfjs-dist'),
-    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-  ]);
-  pdf.GlobalWorkerOptions.workerSrc = worker.default;
-  return pdf.getDocument({ url: reportUrl }).promise;
-}
-let source: ReturnType<typeof loadReport> | undefined;
-const sheets = new Map<number, Promise<Blob>>();
-function getSheet(page: number) {
-  const cached = sheets.get(page);
-  if (cached) return cached;
-  const result = (async () => {
-    const doc = await (source ??= loadReport());
-    const sheet = await doc.getPage(page);
-    const canvas = document.createElement('canvas');
-    const viewport = sheet.getViewport({ scale: 2.8 });
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-    await sheet.render({ canvas, viewport }).promise;
-    // Retain compressed pages in memory only, not three full-size canvas buffers.
-    return new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PDF preview failed'))));
-  })().catch(error => {
-    source = undefined;
-    sheets.delete(page);
-    throw error;
-  });
-  sheets.set(page, result);
-  return result;
-}
-
-export function ReportPage({ page = 1, preview = false }: { page?: number; preview?: boolean }) {
-  const [src, setSrc] = useState<string>();
+// One file per resolution, each with all three pages in their original order.
+// The reader slides the crop over the decoded strip without re-rendering a PDF.
+export const reportImage = reportUrl.replace('.pdf', '.webp');
+export function ReportPage({ page = 1, preview = false, sample, onLoad }: {
+  page?: number; preview?: boolean; sample?: string; onLoad?: () => void;
+}) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    let url: string | undefined;
-    let timer: number | undefined;
-    getSheet(page).then(blob => {
-      if (!active) return;
-      url = URL.createObjectURL(blob);
-      setSrc(url);
-      if (!preview && page < 3) {
-        timer = window.setTimeout(() => { void getSheet(page + 1).catch(() => {}); }, 150);
-      }
-    }).catch(() => { if (active) setFailed(true); });
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [page, preview]);
-
-  return src && !failed
-    ? <img className={s.report} src={src} draggable={false} alt={'检测报告第 ' + page + ' 页'} onError={() => setFailed(true)} />
-    : <span role="status" className={s.message}>
-      {!failed ? '正在载入检测报告…' : preview ? '请查看完整 PDF' : '无法预览，请打开完整 PDF'}
-    </span>;
+  if (failed) return <span role="status" className={s.message}>请打开完整 PDF</span>;
+  const position = '50% ' + (page - 1) * 50 + '%';
+  return <img src={preview ? reportUrl.replace('.pdf', '-sm.webp') : reportImage}
+    style={{ objectPosition: position, backgroundImage:sample ? 'url("' + sample + '")' : undefined,
+      backgroundSize:'100% 300%', backgroundPosition:position }}
+    data-moving-page={preview ? undefined : ''} draggable={false}
+    alt={'检测报告第 ' + page + ' 页'} className={s.report}
+    onLoad={onLoad} onError={() => { setFailed(true); onLoad?.(); }} />;
 }
 
 const icons = {
@@ -78,16 +33,19 @@ export function Icon({ name }: { name: keyof typeof icons }) {
     strokeLinejoin="round" strokeLinecap="round" fill="none" aria-hidden="true"><path d={icons[name]} /></svg>;
 }
 
-type Props = { src: string; title: string; onClose: () => void };
+type Props = { src: string; title: string; sample?: string; onClose: () => void };
 
-export function DocumentReader({ src, title, onClose }: Props) {
+export function DocumentReader({ src, title, sample, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const transform = useRef<ReactZoomPanPinchRef>(null);
   const [viewer, setViewer] = useState<typeof import('./readerZoom')>();
   const [page, setPage] = useState(1);
   const [percent, setPercent] = useState(100);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const pdf = src === reportUrl;
+  const ratio = pdf ? 1666 / 2358 : scanRatio(src);
+  const swipe = usePageSwipe(page - 1, 3, turn, pdf && percent === 100 && !!viewer);
   const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
 
   useEffect(() => {
@@ -105,6 +63,7 @@ export function DocumentReader({ src, title, onClose }: Props) {
   function turn(delta: number) {
     const target = page + delta;
     if (!pdf || target < 1 || target > 3) return;
+    if (percent !== 100) void transform.current?.resetTransform(0);
     setPage(target);
     setPercent(100);
   }
@@ -136,19 +95,23 @@ export function DocumentReader({ src, title, onClose }: Props) {
       </a>
       <button className={s.close} onClick={() => dialog.current?.close()} aria-label="关闭"><Icon name="close"/></button>
     </header>
-    <div className={s.viewport} data-scale={percent}>
-      {viewer ? <viewer.TransformWrapper ref={transform} key={page} minScale={1} maxScale={6}
+    <div className={s.viewport} data-scale={percent} {...swipe}>
+      {viewer ? <viewer.TransformWrapper ref={transform} minScale={1} maxScale={6} centerOnInit centerZoomedOut disablePadding
+        panning={{ velocityDisabled:ms === 0 }}
         doubleClick={{ mode: 'toggle', step: .8, animationTime: ms }}
         onTransform={(_, state) => setPercent(Math.round(state.scale * 100))}>
         <viewer.TransformComponent wrapperStyle={{width:'100%',height:'100%'}}
-          contentStyle={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'}}>
-          {pdf ? <ReportPage page={page} /> : failed ? <p>无法预览，请打开原图。</p> :
-            <Certificate src={src} alt={title + '原图'} onError={() => setFailed(true)} />}
+          contentClass={s.page} contentStyle={{aspectRatio:String(ratio),width:'min(100%, 100cqh * ' + ratio + ')'}}>
+          {pdf ? <ReportPage page={page} sample={loading ? sample : undefined} onLoad={() => setLoading(false)} /> :
+            failed ? <p>无法预览，请打开原图。</p> :
+            <Certificate src={src} alt={title + '原图'} preview={loading ? sample : undefined}
+              onLoad={() => setLoading(false)} onError={() => setFailed(true)} />}
         </viewer.TransformComponent>
       </viewer.TransformWrapper> :
         <span className={s.message} role="status" style={{display:'grid', placeItems:'center', height:'100%'}}>
           {!failed ? '正在载入…' : pdf ? '无法预览，请打开完整 PDF' : '无法预览，请打开原图'}
         </span>}
+      {viewer && loading && !failed && <span className={s.loading} role="status">正在载入高清原件…</span>}
     </div>
     <div className={s.toolbar}>
       {pdf && <div className={s.paging}>
@@ -162,6 +125,7 @@ export function DocumentReader({ src, title, onClose }: Props) {
         <button disabled={!viewer || percent >= 600} onClick={() => zoom(1)} aria-label="放大"><Icon name="plus"/></button>
       </div>
       <p>双击缩放，放大后可拖动</p>
+      <span className={s.hint}>{percent > 100 ? '拖动查看 · 双击复位' : pdf ? '左右滑动翻页 · 双指放大' : '双指或双击放大'}</span>
     </div>
   </dialog>;
 }

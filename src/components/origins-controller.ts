@@ -2,6 +2,9 @@ import { near, scrollZone, smooth } from './journey-viewport';
 
 export function initOrigins(panel:HTMLElement) {
   const stage=panel.querySelector<HTMLElement>('[data-panel]')!;
+  const disc=panel.querySelector<HTMLElement>('[data-origin-disc]')!;
+  const orbit=disc.querySelector('svg')!;
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const media=matchMedia('(min-width:801px) and (min-height:620px) and (prefers-reduced-motion:no-preference)');
   const ring=panel.querySelector<SVGCircleElement>('[data-rim]')!;
   const lip=panel.querySelector<HTMLElement>('[data-lip]')!;
@@ -10,7 +13,8 @@ export function initOrigins(panel:HTMLElement) {
   const stories=panel.querySelectorAll<HTMLElement>('[data-story]');
   const names=panel.querySelectorAll<HTMLElement>('[data-name]');
   const layers=[...panel.querySelectorAll<HTMLTemplateElement>('template[data-layer]')];
-  const [crop,jar,bottle]=layers.map(layer=>layer.content.querySelector('img')!);
+  const images=layers.map(layer=>layer.content.querySelector('img')!);
+  const [crop,jar,bottle]=images;
   const fruitSource=layers[0].content.querySelector<HTMLSourceElement>('[data-fruit-source]')!;
   const load=(i:number)=>{
     const layer=layers[i];
@@ -58,23 +62,67 @@ export function initOrigins(panel:HTMLElement) {
     prepare();
   }
   scrollZone(panel,media,measure,()=>draw((scrollY-start)/distance),()=>draw(0));
+  let request=0;
+  function choose(i:number){
+    const id=++request;
+    if(media.matches) {
+      measure();
+      window.scrollTo({top:start+distance*i/2,behavior:'smooth'});
+      return;
+    }
+    if(i===step)return;
+    load(i);
+    // A slow download must never blank the current chapter or win a later tap.
+    function reveal(){
+      if(request!==id || media.matches || !images[i].naturalWidth)return;
+      draw(i/2);
+      if(!reduced.matches) images[i].animate({opacity:[.6,1],scale:[.96,1]},
+        {duration:280,easing:'cubic-bezier(.2,.74,.25,1)'});
+    }
+    if(images[i].complete && images[i].naturalWidth)reveal();
+    else void images[i].decode().then(reveal,reveal);
+  }
   buttons.forEach((button,i)=>{
     button.addEventListener('pointerenter',()=>load(i));
     button.addEventListener('focus',()=>load(i));
-    button.addEventListener('click',()=>{
-      if(media.matches) {
-        measure();
-        window.scrollTo({top:start+distance*i/2,behavior:'smooth'});
-      } else {
-        load(i);
-        draw(i/2);
-      }
-    });
+    button.addEventListener('click',()=>choose(i));
   });
-  return (name:string,image:string)=>{
+  let gesture:{id:number;x:number;y:number;dx:number}|undefined;
+  disc.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0 || media.matches)return;
+    disc.setPointerCapture(e.pointerId);
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0};
+  });
+  disc.addEventListener('pointermove',e=>{
+    if(!gesture || gesture.id!==e.pointerId)return;
+    const dx=e.clientX-gesture.x;
+    if(!gesture.dx && Math.abs(dx)<8)return;
+    if(!gesture.dx && Math.abs(e.clientY-gesture.y)>Math.abs(dx)){gesture=undefined;return}
+    const target=step-Math.sign(dx);
+    if(Math.abs(dx)>=22 && images[target])load(target);
+    gesture.dx=dx;
+    if(!reduced.matches){
+      disc.dataset.rotating='';
+      orbit.style.rotate=Math.max(-36,Math.min(36,dx*(images[target]?.isConnected ? .25 : .07)))+'deg';
+    }
+  });
+  function finish(event:PointerEvent){
+    if(!gesture || gesture.id!==event.pointerId)return;
+    const {dx}=gesture;
+    gesture=undefined;
+    delete disc.dataset.rotating;
+    orbit.style.removeProperty('rotate');
+    const target=step-Math.sign(dx);
+    if(event.type==='pointerup' && Math.abs(dx)>36 && images[target])choose(target);
+  }
+  disc.addEventListener('pointerup',finish);
+  disc.addEventListener('pointercancel',finish);
+  disc.addEventListener('lostpointercapture',finish);
+  return (name:string,fruit:HTMLElement)=>{
     for(const label of names) label.textContent=name;
-    fruitSource.srcset='/media/'+image+'.avif';
-    crop.src='/images/'+image+'.webp';
+    // Reuse the exact versioned URLs already fetched by the orchard.
+    fruitSource.srcset=fruit.querySelector('source')?.srcset || '/media/'+fruit.dataset.fruit+'.avif';
+    crop.src=fruit.querySelector('img')?.getAttribute('src') || '/images/'+fruit.dataset.fruit+'.webp';
     load(0);
   };
 }

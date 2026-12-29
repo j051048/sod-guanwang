@@ -62,6 +62,7 @@ const photos = [
 </section>
 <script>
   import { mountImage, near } from './journey-viewport';
+  import { allowWarmup } from './network';
 
   const film = document.querySelector<HTMLElement>('[data-film]')!;
   const items = [...film.querySelectorAll('figure')];
@@ -103,14 +104,16 @@ const photos = [
     if(jump) update();
   }
   near(film,()=>{
-    // Wait for the album vertically, then watch only the horizontal window.
+    const buffer=single.matches && allowWarmup();
+    // A short horizontal margin warms just the neighbour, not the whole album.
     const photos=new IntersectionObserver(entries=>{
       for(const entry of entries){
         if(!entry.isIntersecting) continue;
         photos.unobserve(entry.target);
-        mountImage(entry.target as HTMLElement);
+        const img=mountImage(entry.target as HTMLElement);
+        if(buffer && items.indexOf(entry.target as HTMLElement)!==selected) img.fetchPriority='low';
       }
-    },{root:film});
+    },{root:film,rootMargin:buffer?'0px 20%':'0px'});
     items.forEach(item=>photos.observe(item));
     new ResizeObserver(measure).observe(film);
     film.addEventListener('scroll',()=>update(),{passive:true});
@@ -127,14 +130,17 @@ const photos = [
   const photo = preview.querySelector<HTMLElement>('.preview-photo')!;
   const caption = preview.querySelector('p')!;
   const number = preview.querySelector('[data-number]')!;
-  let viewing=0;
+  let viewing=0,openedAt=0;
   const back = preview.querySelector<HTMLButtonElement>('[data-back]')!;
   const forward = preview.querySelector<HTMLButtonElement>('[data-forward]')!;
   function display(i:number){
     if(i<0 || i>=items.length) return;
     const direction=Math.sign(i-viewing);
     viewing=i;
-    const enlarged = mountImage(items[i]).cloneNode(true) as HTMLImageElement;
+    const thumb=mountImage(items[i]);
+    const enlarged=thumb.cloneNode(true) as HTMLImageElement;
+    // Preserve the decoded AVIF choice when the clone leaves its picture.
+    if(thumb.currentSrc && thumb.currentSrc!==thumb.src && thumb.naturalWidth>=innerWidth) enlarged.src=thumb.currentSrc;
     enlarged.draggable=false;
     function render(){
       if(viewing!==i) return;
@@ -153,6 +159,7 @@ const photos = [
     forward.setAttribute('aria-disabled',String(i===items.length-1));
   }
   items.forEach((item,i)=>item.querySelector('button')!.addEventListener('click',()=>{
+    openedAt=i;
     const source=item.querySelector('button')!.getBoundingClientRect();
     display(i);
     preview.showModal();
@@ -166,8 +173,10 @@ const photos = [
       {duration:390,easing:'cubic-bezier(.19,.8,.2,1)'});
   }));
   let drag:{id:number;x:number;y:number;dx:number;start:number}|undefined;
+  let rewind:Animation|undefined;
   photo.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0)return;
+    rewind?.cancel();
     photo.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,start:e.timeStamp};
   });
@@ -185,7 +194,7 @@ const photos = [
     drag=undefined;
     const from=photo.style.translate;
     photo.style.removeProperty('translate');
-    if(from && !motionOff.matches)photo.animate({translate:[from,'0px 0']},{duration:210,easing:'ease-out'});
+    if(from && !motionOff.matches)rewind=photo.animate({translate:[from,'0px 0']},{duration:210,easing:'ease-out'});
     if(event?.type==='pointerup' && Math.abs(dx)>(event.timeStamp-start<250?26:60)){
       display(viewing-Math.sign(dx));
     }
@@ -201,11 +210,25 @@ const photos = [
     display(viewing+(event.key==='ArrowLeft'?-1:1));
   });
   preview.addEventListener('close',()=>{
+    if(preview.open)return;
     release();
+    // Native focus restoration already handled the original thumbnail. A late
+    // close event must not override a newer Home/End or swipe in the album.
+    if(viewing===openedAt || document.activeElement===film)return;
     if(viewing<selected || viewing>selected+(single.matches?0:1)) show(viewing);
     items[viewing].querySelector('button')!.focus({preventScroll:true});
   });
   preview.querySelector('.close')!.addEventListener('click',()=>preview.close());
+  // Chromium may suppress the next synthetic click while a swipe settles.
+  // Accept a tap only if it both began and ended inside this same control.
+  preview.addEventListener('touchend',event=>{
+    const button=(event.target as Element).closest('button');
+    if(!button || !event.cancelable || event.touches.length || event.changedTouches.length!==1)return;
+    const {clientX,clientY}=event.changedTouches[0];
+    if(!button.contains(document.elementFromPoint(clientX,clientY)))return;
+    event.preventDefault();
+    button.click();
+  },{passive:false});
   preview.addEventListener('click',e=>{if(e.target===preview) preview.close()});
 </script>
 <style>
@@ -220,7 +243,9 @@ const photos = [
   .controls{gap:clamp(8px,1vw,20px);color:var(--paper);margin-bottom:6px}
   .controls button{width:clamp(46px,3.9vw,66px);aspect-ratio:1;display:grid;place-items:center;transition:background .3s,color .3s;border-radius:50%;border:1px solid #a49286}
   .controls button[aria-disabled=true]{opacity:.4;cursor:default}
-  .controls button[aria-disabled=false]:hover{background:var(--paper);color:var(--plum)}
+  @media(hover:hover){.controls button[aria-disabled=false]:hover{background:var(--paper);color:var(--plum)}}
+  .controls button,.close{touch-action:manipulation}
+  .controls button:not([aria-disabled=true]):active,.close:active{background:var(--paper);color:var(--plum)}
   .controls svg{fill:none;stroke:currentColor;stroke-width:1.4;width:48%}
   .count{font-size:clamp(16px,1.3vw,23px);font-variant-numeric:tabular-nums;margin-right:14px}
   i{margin:0 14px;font-style:normal;opacity:.5}
@@ -245,7 +270,7 @@ const photos = [
   dialog p{font-size:15px}
   img{width:100%;height:100%;object-fit:cover;transition:transform .85s var(--ease)}
   figure:last-of-type img{object-position:50% 50%}
-  .photo:hover img{transform:scale(1.035)}
+  @media(hover:hover){.photo:hover img{transform:scale(1.035)}}
   figcaption{align-items:baseline;margin-top:clamp(18px,2vw,36px);gap:clamp(14px,1.4vw,28px)}
   figcaption .counter{color:#e7c489;font:italic 400 clamp(24px,2vw,36px)/1.25 var(--roman)}
   h3{font-size:clamp(26px,2.25vw,40px)}
@@ -255,20 +280,52 @@ const photos = [
   .track i{position:absolute;inset:0;background:#f2d19b;opacity:1;margin:0;transform-origin:left;transform:scaleX(var(--read,.4));transition:transform .52s var(--ease)}
   .text-link{color:#ecd3a9}
   @media(max-width:760px){
-    .album{padding-block:56px}.film{--size:100%;--gap:16px}
+    .album{padding-block:clamp(32px,6svh,65px)}.film{--size:100%;--gap:16px}
     h2{font-size:clamp(26px,7.5vw,39px)}
-    .count{display:none}
-    .controls{margin:0;gap:6px}.controls button{width:42px}
-    .topline{gap:4px;align-items:flex-end;position:relative}.kicker{font-size:13px;position:absolute;top:0;white-space:nowrap}
-    .topline>div:first-child{padding-top:40px}
-    .photo{aspect-ratio:1.32}
+    .count{position:absolute;right:0;top:0;font:italic 15px/1.25 var(--roman);color:#e6c994;margin:0}
+    .count i{margin:0 7px}
+    .controls{margin:0;gap:6px}.controls button{width:44px}
+    .topline{gap:4px;align-items:flex-end;position:relative;margin-bottom:20px}.kicker{font-size:13px;position:absolute;top:0;white-space:nowrap}
+    .topline>div:first-child{padding-top:34px}
+    .photo{aspect-ratio:1.32;max-height:40svh}
+    figure:last-of-type img{object-position:50% 35%}
+    .photo svg{top:10px;right:10px;width:38px;height:38px;padding:10px}
     .counter{display:none}
-    figcaption{margin-top:22px}
-    h3{font-size:25px}
-    figcaption p{font-size:16px;line-height:1.8}
+    figcaption{margin-top:18px}
+    h3{font-size:clamp(22px,6.4vw,29px)}
+    figcaption p{font-size:16px;line-height:1.8;margin-top:.6em;text-wrap:pretty}
+    .album-foot{margin-top:12px}
+    .track i{transform:scaleX(var(--read,.2))}
+    @supports (animation-timeline:scroll()) and (timeline-scope:--film) {
+      @media(prefers-reduced-motion:no-preference){
+        .album{timeline-scope:--film}
+        .film{scroll-timeline:--film x}
+        .track i{transition:none;animation:film-progress linear both;animation-timeline:--film}
+        @keyframes film-progress{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+      }
+    }
+    dialog{width:94vw}
+    .preview-photo{display:grid;align-items:center;height:min(62svh,112vw)}
+    .preview-photo :global(img){height:100%;width:100%;min-height:0;max-height:min(62svh,112vw)}
     .reading{flex-direction:column;padding:14px 20px;gap:10px}
-    .reading p{font-size:14px}
+    .reading p{font-size:14px;text-align:center;text-wrap:balance;min-height:3em}
     .reading .controls{gap:16px}
+  }
+  @media(max-width:350px){
+    .kicker span{font-size:13px;gap:7px}
+    .kicker span::before{width:14px}
+  }
+  @media(min-width:550px) and (max-width:760px) and (max-height:520px) {
+    .film figure{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+    .photo{max-height:unset}
+    figcaption{margin:0}
+  }
+  @media(max-width:960px) and (max-height:520px) and (orientation:landscape) {
+    dialog{width:94vw}
+    .preview-photo{height:calc(95dvh - 80px);touch-action:pinch-zoom}
+    .preview-photo :global(img){max-height:calc(95dvh - 80px)}
+    .reading{flex-direction:row;padding:10px 18px;gap:14px}
+    .reading p{min-height:0;text-align:left;font-size:14px;line-height:1.45}
   }
   @media(scripting:none){.controls,.photo svg,.track{display:none}.film{flex-wrap:wrap;margin:0}.film figure{flex-basis:100%}.photo{cursor:auto}}
 </style>

@@ -191,11 +191,9 @@ function lathe(profile:Profile, segments:number) {
   return {points,indices};
 }
 
-export async function bottleScene(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
-  const image=new Image();
-  image.decoding='async';
-  image.fetchPriority='low';
-  image.src='/study/foil.webp?v=sgm2';
+export async function bottleScene(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext,image=new Image()){
+  // The offline poster generator invokes this module without the page controller.
+  if(!image.src) image.src='/study/foil.webp?v=sgm2';
   await image.decode();
   if(gl.isContextLost()) throw new Error('WebGL context unavailable');
 

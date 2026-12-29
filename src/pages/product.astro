@@ -118,13 +118,17 @@ const questions = [
 </Layout>
 
 <script>
+  import { enablePostDragTap, mountBottle } from '../components/bottleController';
+
   // Native lazy loading alone can fetch all four hidden photos on first paint.
   // Reveal each asset to the browser just before it is needed.
   const folio=document.querySelector<HTMLElement>('.folio fieldset')!;
   const galleryStart=matchMedia('(max-width:780px)').matches ? folio.querySelector('.lens')! : folio;
   const proof=document.querySelector<HTMLElement>('.proof-image')!;
   function prepare(input:HTMLInputElement){
-    folio.querySelector('[data-fruit="'+input.value+'"]')?.setAttribute('data-ready','');
+    const figure=folio.querySelector<HTMLElement>('[data-fruit="'+input.value+'"]')!;
+    figure.setAttribute('data-ready','');
+    return figure.querySelector('img')!;
   }
   const labels=folio.querySelectorAll<HTMLLabelElement>('label');
   for(const label of labels) {
@@ -133,6 +137,7 @@ const questions = [
     radio.addEventListener('change',load);
     radio.addEventListener('focus',load,{once:true});
     label.addEventListener('pointerenter',load,{once:true});
+    enablePostDragTap(label);
   }
   const approach=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
@@ -144,6 +149,67 @@ const questions = [
   },{rootMargin:'160px 0px'});
   approach.observe(galleryStart);
   approach.observe(proof);
+
+  // A swipe loads only the fruit on that side. A later gesture or radio selection
+  // wins if the first photo is still decoding on a slow connection.
+  const fruits=Array.from(labels,label=>label.control as HTMLInputElement);
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  let revision=0;
+  let swipe:{
+    id:number; x:number; y:number; time:number; start:number; direction:number; lens:HTMLElement;
+  } | undefined;
+  function cancel(){
+    revision++;
+    folio.removeAttribute('aria-busy');
+    if(!swipe)return;
+    swipe.lens.removeAttribute('data-pulling');
+    swipe.lens.style.removeProperty('translate');
+    swipe=undefined;
+  }
+  folio.addEventListener('change',cancel);
+  folio.addEventListener('pointerdown',event=>{
+    cancel();
+    const lens=(event.target as Element).closest<HTMLElement>('.lens');
+    if(!lens || event.pointerType!=='touch' || !event.isPrimary)return;
+    swipe={id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp,
+      start:fruits.findIndex(input=>input.checked),direction:0,lens};
+    lens.setPointerCapture(event.pointerId);
+  });
+  const neighbor=(index:number,step:number)=>fruits[(index+step+fruits.length)%fruits.length];
+  folio.addEventListener('pointermove',event=>{
+    if(!swipe || event.pointerId!==swipe.id)return;
+    const dx=event.clientX-swipe.x;
+    if(!swipe.direction){
+      const dy=event.clientY-swipe.y;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+      if(Math.abs(dy)>=Math.abs(dx))return cancel();
+      swipe.lens.setAttribute('data-pulling','');
+    }
+    if(Math.abs(dx)>=7 && swipe.direction!==-Math.sign(dx)){
+      swipe.direction=-Math.sign(dx);
+      prepare(neighbor(swipe.start,swipe.direction));
+    }
+    if(!reduced.matches)swipe.lens.style.translate=48*Math.tanh(dx/48)+'px 0';
+  },{passive:true});
+  folio.addEventListener('pointerup',async event=>{
+    if(!swipe || event.pointerId!==swipe.id)return;
+    const {x,time,start,direction}=swipe;
+    cancel();
+    const dx=event.clientX-x;
+    if(!direction || Math.abs(dx)<(event.timeStamp-time<190?22:40))return;
+    const next=neighbor(start,-Math.sign(dx));
+    const current=revision;
+    folio.setAttribute('aria-busy','true');
+    const image=prepare(next);
+    await image.decode().catch(()=>{});
+    if(current!==revision)return;
+    folio.removeAttribute('aria-busy');
+    if(image.naturalWidth) next.click();
+  });
+  for(const event of ['pointercancel','lostpointercapture'] as const){
+    folio.addEventListener(event,e=>{if(swipe?.id===e.pointerId)cancel()});
+  }
+  mountBottle(document.querySelector<HTMLElement>('[data-bottle-study]')!);
 </script>
 
 <style>
@@ -189,6 +255,8 @@ const questions = [
   .lens::before,.lens::after{position:absolute;content:'';width:10px;height:10px;top:50%;left:0;transform:translate(-50%,-50%) rotate(45deg);background:#fde4b5}
   .lens::after{left:100%}
   .lens img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;clip-path:circle(47% at center)}
+  [data-fruit="kiwi"] img,[data-fruit="mulberry"] img{object-position:center 8%}
+  [data-fruit="bayberry"] img{object-position:28% center}
   @media(scripting:enabled){
     .folio figure:not([data-ready]) img,.proof-image:not([data-ready]) img{display:none}
   }
@@ -259,37 +327,85 @@ const questions = [
   }
   @media(max-width:780px){
     .cover-grid,.questions,.proof{grid-template-columns:1fr}
-    .cover-grid{gap:20px;padding-top:clamp(32px,5.1svh,54px);padding-bottom:25px;min-height:0}
+    /* The product and its controls share the space left below the actual text. */
+    .cover-grid{
+      min-height:min(calc(100svh - var(--header) - 1px),1080px);
+      grid-template-rows:auto minmax(272px,1fr);align-items:stretch;
+      gap:clamp(10px,2.2svh,24px);
+      padding-block:clamp(18px,4.8svh,54px) max(15px,2.4svh,env(safe-area-inset-bottom));
+    }
     .foreword{padding:0;text-align:center}
     .eyebrow{font-size:13px}
     .intro .eyebrow,.actions{justify-content:center}
     .intro .eyebrow::after{content:'';height:1px;background:currentColor;width:3.3em}
     h1{font-size:clamp(44px,min(12.7vw,8.5svh),74px);margin:.26em 0}
     .summary{font-size:clamp(14px,3.78vw,18px);line-height:1.72;letter-spacing:.015em}
-    .actions{margin-top:20px;gap:25px}.actions .cta{font-size:15px;padding:12px 18px;min-height:46px}.actions .text-link{font-size:14px}
+    .actions{margin-top:20px;gap:25px}.actions .cta{font-size:15px;padding:12px 18px;min-height:46px}.actions .text-link{font-size:14px;min-height:44px}
     .intro::before{background-image:image-set(url('/media/etching-sm.avif') type('image/avif'),url('/images/etching.webp') type('image/webp'));background-position:72% 100%;background-size:145% 80%;mask-image:linear-gradient(transparent 20%,black 50%,black 78%,#0004 96%)}
-    .studio{height:clamp(348px,calc(100svh - 395px),610px);min-height:0;max-height:none}
+    .studio{height:auto;min-height:0;max-height:none}
     .guide{display:none}
     .folio{padding-block:55px}
     .folio header,.folio fieldset{width:100%}
     .folio header{display:flex;flex-direction:column-reverse;align-items:center;gap:12px}
     .folio h2{margin:0;font-size:39px}
     .folio .eyebrow:before{display:none}
-    .folio fieldset{position:relative;display:flex;gap:0;margin:26px 0 16px;padding-bottom:min(99vw,535px)}
+    .folio fieldset{position:relative;display:flex;gap:0;margin:26px 0 16px;padding-bottom:calc(min(76vw,420px) + 110px)}
     label{flex:1;font-size:clamp(17px,5vw,26px);justify-content:center;gap:0;padding:15px 0}
     label:hover,input:checked+label{padding-left:0}
     input:checked+label{border-bottom:2px solid currentColor}
     label i,label small,label svg{display:none}
     .folio figure{inset:92px 0 0;width:100%;height:auto;align-content:start}
-    .lens{width:min(76vw,420px)}
-    figcaption{margin-top:21px;min-height:52px;font-size:15px}
+    .lens{width:min(76vw,420px);pointer-events:auto;touch-action:pan-y pinch-zoom;user-select:none;-webkit-touch-callout:none}
+    .lens img{pointer-events:none}
+    .lens:not([data-pulling]){transition:translate .26s var(--ease)}
+    .lens[data-pulling],fieldset[aria-busy] .lens{border-color:#ffdda6}
+    .botanicals{transition-duration:.38s}
+    input:checked+label+figure img{animation:fruit-in .38s var(--ease)}
+    input:checked+label+figure figcaption{animation-duration:.36s}
+    @keyframes fruit-in{from{opacity:.42;transform:scale(.966)}}
+    figcaption{margin-top:21px;min-height:52px;font-size:15px;text-wrap:balance}
     .folio .text-link{display:flex;width:fit-content;margin:16px auto 0}
     .proof-image{height:66vw;max-height:400px}.evidence{padding:48px var(--gutter)}
     .questions{padding-block:56px 80px;gap:28px}
     .inquiry{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0}
     .questions h2{font-size:clamp(23px,6.5vw,35px)}
-    .inquiry a{margin:0;font-size:14px;gap:8px}
-    summary{padding:1.3em 2.15em 1.3em 0}
+    .inquiry a{margin:0;font-size:14px;gap:8px;min-height:44px}
+    summary{padding:1.3em 2.15em 1.3em 0;text-wrap:balance}
+    .evidence p:not(.eyebrow){text-wrap:balance}
   }
   @media(max-width:370px){.actions{gap:15px}.actions .cta{gap:8px}.actions .text-link{font-size:13px}.summary{font-size:13px}}
+  @media(max-width:780px) and (max-height:798px) and (orientation:portrait){
+    .folio{--photo:min(74vw,35svh);padding-block:clamp(18px,calc(13svh - 55px),44px)}
+    .folio header{gap:6px}
+    .folio h2{font-size:clamp(33px,5.3svh,39px)}
+    .folio fieldset{margin:18px 0 4px;padding-bottom:calc(var(--photo) + 96px)}
+    .folio figure{inset-block-start:76px}
+    .lens{width:var(--photo)}
+    label{padding-block:10px}
+    figcaption{margin-top:14px}
+    .folio .text-link{margin-top:6px}
+  }
+  @media(max-width:780px) and (max-height:735px){
+    .cover-grid{padding-block:clamp(12px,calc(10svh - 44px),28px) max(8px,env(safe-area-inset-bottom));gap:10px}
+    h1{margin-block:.15em;font-size:clamp(38px,min(11.8vw,7svh),52px)}
+    .actions{margin-top:12px}
+  }
+  @media(min-width:560px) and (max-width:960px) and (max-height:520px){
+    .cover-grid{
+      min-height:calc(100svh - var(--header) - 1px);
+      grid-template-columns:1fr 1fr;grid-template-rows:minmax(235px,1fr);
+      gap:2vw;align-items:stretch;padding-block:10px 6px;
+    }
+    .studio{min-height:0;height:auto;max-height:none}
+    .foreword{padding:0;text-align:left;align-self:center}
+    .intro .eyebrow,.actions{justify-content:flex-start}
+    .intro .eyebrow{font-size:13px}
+    .intro .eyebrow::after,.guide{display:none}
+    h1{font-size:clamp(35px,min(6vw,11svh),52px);margin:.2em 0}
+    .summary{font-size:clamp(13px,1.95vw,16px);line-height:1.7;letter-spacing:0}
+    .actions{gap:14px;margin-top:16px}
+    .actions .cta,.actions .text-link{font-size:13px;min-height:44px;gap:8px}
+    .actions .cta{padding:10px 14px}
+    .intro::before{background-size:100% 100%;mask-image:none;opacity:.42}
+  }
 </style>

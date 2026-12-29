@@ -100,7 +100,9 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
     </footer>
     <script>
       import { siteMotion } from '../components/site-motion';
-      siteMotion();
+      const desktop = window.matchMedia('(min-width: 961px)');
+      if(desktop.matches)siteMotion();
+      else desktop.addEventListener('change',siteMotion,{once:true});
       const header = document.querySelector<HTMLElement>('.site-header')!;
       const menu = document.querySelector<HTMLDialogElement>('#site-menu')!;
       const trigger = header.querySelector<HTMLButtonElement>('.menu-btn')!;
@@ -117,7 +119,6 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
       menu.addEventListener('click', e => {
         if (e.target === menu || (e.target as HTMLElement).closest('a,.close-menu')) menu.close();
       });
-      const desktop = window.matchMedia('(min-width: 961px)');
       desktop.addEventListener('change', () => { if (desktop.matches && menu.open) menu.close(); });
       if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const visible = new IntersectionObserver(entries => {

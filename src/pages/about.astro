@@ -90,7 +90,8 @@ const history = [
           {history.map((item,i)=><figure hidden={i!==0} data-image={item.image}>
             {item.document ?
               <a href={item.href} class="evidence"><Certificate src={'/documents/'+item.image+'.webp'} alt={'查阅原图 · '+item.caption} loading="lazy"/></a>
-              : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy"/>}
+              : item.image==='harvest' ? <ResponsivePhoto name="harvest"><img src="/images/harvest.webp" alt={item.caption} loading="lazy" decoding="async"/></ResponsivePhoto>
+              : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy" decoding="async"/>}
             <figcaption>{item.caption}</figcaption>
           </figure>)}
         </div>
@@ -108,7 +109,8 @@ const history = [
               <figure class="mobile-archive" data-image={item.image}>
                 {item.document ?
                   <div class="evidence"><Certificate src={'/documents/'+item.image+'.webp'} alt={item.caption} loading="lazy"/></div>
-                  : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy"/>}
+                  : item.image==='harvest' ? <ResponsivePhoto name="harvest"><img src="/images/harvest.webp" alt={item.caption} loading="lazy" decoding="async"/></ResponsivePhoto>
+                  : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy" decoding="async"/>}
                 <figcaption>{item.caption}</figcaption>
               </figure>
             </div>
@@ -254,9 +256,9 @@ const history = [
   @keyframes reprint{from{opacity:.4;transform:translateY(8px)}}
   .archive figure:not([hidden])>img{animation:printSheet .58s var(--ease)}
   @keyframes printSheet{from{clip-path:inset(0 6% 5% 0)}to{clip-path:inset(0)}}
-  [data-image]>img{aspect-ratio:1.48;object-fit:cover;width:100%;background:#e8e0d7}
+  [data-image]>img,[data-image=harvest] img{aspect-ratio:1.48;object-fit:cover;width:100%;background:#e8e0d7}
   @media(scripting:enabled) {
-    .history:not([data-near]) [data-image=harvest]>img{display:none}
+    .history:not([data-near]) [data-image=harvest] img{display:none}
     .history:not([data-near]) [data-image=harvest]::before{content:'';display:block;aspect-ratio:1.48}
   }
   .evidence { display:block; width:100%; aspect-ratio:1.48; padding:4%; background:var(--plum); overflow:hidden }
@@ -311,15 +313,16 @@ const history = [
     .event { padding-left:0 }
   }
   @media(max-width:760px){
-    .about { --space:65px; --body:16px }
+    .about { --space:clamp(42px,7.4svh,72px); --body:16px }
     .cover,.history,.origin { grid-template-columns:1fr }
-    .cover { min-height:auto; grid-template-rows:auto auto auto; padding-block:32px 48px }
+    .cover { min-height:min(100svh - var(--header),950px); grid-template-rows:auto auto auto; align-content:space-evenly; padding-block:clamp(16px,3.5svh,36px) clamp(16px,4.25svh,48px) }
     .cover-inner { grid-area:1/1; margin:0; text-align:center }
-    .cover-inner p:last-child { max-width:28em; font-size:clamp(15px,3.9vw,18px); line-height:1.86; margin:1em auto 0 }
+    .cover-inner p:last-child { max-width:28em; font-size:clamp(15px,3.9vw,18px); line-height:1.8; margin:1em auto 0; text-wrap:balance }
     .label { font-size:14px; gap:12px; margin-bottom:15px }
     .cover .label { justify-content:center; margin-bottom:1.12em }
     h1 { font-size:clamp(36px,10.9vw,58px); letter-spacing:.04em; line-height:1.24 }
-    .land { grid-area:2/1; width:min(89vw,52svh,414px); min-width:0; justify-self:center; margin-block:8px }
+    .land { grid-area:2/1; width:min(89vw,calc(100svh - var(--header) - 372px),414px); min-width:min(58vw,245px); justify-self:center; margin-block:8px }
+    .land img { object-position:50% 100% }
     .land figcaption { display:none }
     .cover nav { grid-area:3/1; justify-content:space-between; width:min(100%,415px); justify-self:center; gap:9px; margin:4px auto 0 }
     .cover nav a { gap:.55em; font-size:clamp(14px,3.8vw,16px); min-height:44px }
@@ -343,9 +346,34 @@ const history = [
     .plus { width:17px; height:17px }
     .event { padding:0 0 1.35em }
     .mobile-archive { display:block; margin-top:18px }
-    .mobile-archive>img,.mobile-archive .evidence,.history:not([data-near]) .mobile-archive[data-image=harvest]::before { aspect-ratio:1.58 }
+    .mobile-archive>img,.mobile-archive[data-image=harvest] img,.mobile-archive .evidence,.history:not([data-near]) .mobile-archive[data-image=harvest]::before { aspect-ratio:1.58 }
+    .mobile-archive[data-image=exhibit] img { aspect-ratio:1.5 }
+    .mobile-archive[data-image=harvest] img { object-position:50% 26% }
+    summary { touch-action:manipulation }
+    summary>span:nth-child(2) { text-wrap:balance }
+    .event p,.visit p { text-wrap:pretty }
     .visit .wrap { padding-block:70px }
     .visit p { line-height:1.9; margin-top:.9em }
+  }
+  @media(max-width:760px) and (max-height:740px){
+    .cover { padding-block:16px }
+    .cover .label { margin-bottom:9px }
+    h1 { font-size:clamp(32px,5.7svh,42px) }
+    .cover-inner p:last-child { font-size:15px; line-height:1.68; margin-top:10px }
+    .land { width:min(85vw,calc(100svh - var(--header) - 322px)); margin-block:5px }
+    .cover nav { margin-top:0 }
+  }
+  @media(min-width:550px) and (max-width:960px) and (max-height:520px) {
+    .cover { grid-template-columns:53% 1fr; grid-template-rows:1fr auto; min-height:calc(100svh - var(--header)); padding-block:20px }
+    .cover-inner { grid-area:1/1; text-align:left }
+    .cover .label { justify-content:flex-start; font-size:13px; margin-bottom:10px }
+    .cover h1 { font-size:min(5.6vw,10svh) }
+    .cover-inner p:last-child { font-size:15px; line-height:1.65; margin:10px 0 0; text-wrap:pretty }
+    .land { grid-area:1/2/-1/3; width:min(100%,74svh); min-width:0; margin:0 }
+    .land figcaption { display:none }
+    .cover nav { grid-area:2/1; width:100%; margin-top:10px; justify-content:space-between; gap:4px }
+    .cover nav a { font-size:13px; gap:4px }
+    .cover nav svg { width:11px }
   }
   @media(scripting:none){.archive{display:none}.mobile-archive{display:block;margin-top:18px}}
 </style>

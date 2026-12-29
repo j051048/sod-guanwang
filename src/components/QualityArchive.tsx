@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { SegmentedControl } from './ui/segmented-control-clean';
-import { DocumentReader, Icon, ReportPage, reportUrl } from './DocumentReader';
+import { DocumentReader, Icon, ReportPage, reportImage, reportUrl } from './DocumentReader';
 import Certificate from './Certificate';
+import { usePageSwipe } from './DocumentReaderSwipe';
+import { allowWarmup } from './network';
 import s from './QualityArchive.module.css';
 
 const company = '贵州圣心生物技术有限公司';
@@ -83,7 +85,7 @@ function currentTab(): Archive {
 function Sheet({ selected, incoming }: { selected: Archive; incoming: boolean }) {
   const [status, setStatus] = useState<'initial' | 'loading' | 'ready' | 'failed'>(incoming ? 'loading' : 'initial');
   const record = records[selected];
-  return <span className={s.sheet} data-image={status}
+  return <span className={s.sheet} data-moving-page="" data-image={status}
     onLoadCapture={status === 'loading' ? () => setStatus('ready') : undefined}>
     {selected === 'report' ? <ReportPage preview /> : status === 'failed' ?
       <span role="status">无法预览，请打开原图</span> :
@@ -100,9 +102,21 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
   const [{ selected, direction }, setSelection] = useState<Selection>({ selected: 'license' });
   const position = keys.indexOf(selected);
   const [reading, setReading] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const swipe = usePageSwipe(position, keys.length, step => select(keys[position + step]), true,
+    records[selected].file ? open : undefined, index=>{
+      if (!allowWarmup()) return;
+      const file = records[keys[index]].file;
+      if (!file) return;
+      // Match Certificate's responsive preview. Never fetch originals on drag.
+      if (file === reportUrl) preload(file.replace('.pdf','-sm.webp'),{as:'image'});
+      else if (matchMedia('(max-width:780px)').matches)
+        preload(file.replace('/documents/','/media/').replace('.png','-sm.avif'),{as:'image',type:'image/avif'});
+      else preload(file.replace('.png','.webp'),{as:'image'});
+    });
   useEffect(() => {
-    function sync() {
-      setReading(false);
+    function sync(event?: Event) {
+      if (event) setReading(false);
       const selected = currentTab();
       setSelection(prev => prev.selected === selected ? prev : { selected });
     }
@@ -127,7 +141,7 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
   const active = records[selected];
   function open() {
     // Fetch the original in parallel with the viewer, only on explicit intent.
-    if (active.file !== reportUrl) preload(active.file, { as: 'image' });
+    preload(active.file === reportUrl ? reportImage : active.file, { as: 'image' });
     setReading(true);
   }
   return <section className={s.archive} data-direction={direction} aria-labelledby="quality-title">
@@ -137,7 +151,7 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
         size="lg" fullWidth value={selected} onChange={select} options={tabs} />
     </header>
 
-    <div className={s.stage}>
+    <div ref={stage} className={s.stage} {...swipe}>
       {children}
       <div className={s.index} aria-hidden="true">
         <span>{selected === 'standard' ? '资料引用' : selected === 'report' ? '报告原文' : '证照原图'}</span>
@@ -156,7 +170,7 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
         <Sheet key={selected} selected={selected} incoming={!!direction} />
         <span className={s.caption}><span key={selected}>{active.caption}</span><span className={s.maximize}><Icon name="expand" /></span></span>
       </button> : <figure className={s.reference}>
-        <img src="/images/workroom.webp" alt="台江生产车间的实景照片"/>
+        <img data-moving-page="" src="/images/workroom.webp" alt="台江生产车间的实景照片"/>
         <figcaption className={s.caption}>{active.caption}</figcaption>
       </figure>}
     </div>
@@ -182,6 +196,7 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
         </section>;
       })}
     </div>
-    {reading && active.file && <DocumentReader title={active.caption} src={active.file} onClose={() => setReading(false)} />}
+    {reading && active.file && <DocumentReader title={active.caption} src={active.file}
+      sample={stage.current?.querySelector('img')?.currentSrc} onClose={() => setReading(false)} />}
   </section>;
 }

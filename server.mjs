@@ -8,13 +8,19 @@ const cache=new Map();
 const root=new URL('./dist/',import.meta.url);
 const manifest=JSON.parse(await readFile(new URL('static-cache/manifest.json',root),'utf8'));
 const maxBytes=24*1024*1024;
+const immutable='public, max-age=31536000, immutable';
+const publicPages=new Set(['/index.html','/product/index.html','/craft/index.html','/about/index.html']);
+function cachePolicy(key){
+  if(key.startsWith('/_astro/'))return immutable;
+  if(publicPages.has(key))return 'public, max-age=60, must-revalidate';
+  if(key.startsWith('/documents/') || /^\/media\/(production|business|artwork)-sm\.avif$/.test(key) ||
+      /\.(html|txt|xml)$/.test(key))return 'no-cache';
+  return 'public, max-age=3600, must-revalidate';
+}
 let used=0;
-for (const {key,type,id,compressed} of manifest) {
+for (const {key,type,id,compressed,version} of manifest) {
   const asset={
-    type,
-    policy:key.startsWith('/_astro/')?'public, max-age=31536000, immutable':
-      key.endsWith('.html') || key.startsWith('/documents/') || key.endsWith('.txt') || key.endsWith('.xml')
-        ?'no-cache':'public, max-age=3600, must-revalidate',
+    type,version,policy:cachePolicy(key),
     etag:'W/"'+id+'"',
     data:await readFile(new URL('client'+key,root)),
   };
@@ -52,12 +58,17 @@ const server=http.createServer((req,res)=>{
   const query=url.indexOf('?');
   const asset=cache.get(query<0?url:url.slice(0,query));
   if(!asset || (req.method!=='GET' && req.method!=='HEAD') || req.headers.range){
+    if(url.startsWith('/documents/'))res.setHeader('Cache-Control','no-cache');
     return handler(req,res);
   }
   const format=asset.br?encoding(req.headers['accept-encoding']):'identity';
   if(asset.br)res.setHeader('Vary','Accept-Encoding');
   if(!format){res.writeHead(406);return res.end()}
-  res.setHeader('Cache-Control',asset.policy);
+  // Superseded or unrecognised versions must not pin today's bytes under an old ID.
+  const policy=asset.version && query>=0
+    ? (url.slice(query)===asset.version ? immutable : 'no-cache')
+    : asset.policy;
+  res.setHeader('Cache-Control',policy);
   res.setHeader('ETag',asset.etag);
   const match=req.headers['if-none-match'];
   if(match && (match==='*'||match.split(',').some(value=>value.trim().replace(/^W\//,'')===asset.etag.slice(2)))){

@@ -1,5 +1,6 @@
 import BezierEasing from 'bezier-easing';
 import {rollingIndex} from './rolling-index';
+import {allowWarmup} from './network';
 
 interface Pan {
   id:number; x:number; y:number; width:number; lastX:number; time:number;
@@ -10,6 +11,18 @@ const soften=BezierEasing(.17,.7,.32,1);
 const settle='cubic-bezier(.17,.82,.23,1)';
 
 export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
+  // Limit this hint to the cover so other routes can inline the small global
+  // navigation script. Only the public HTML is eligible, never the inquiry API.
+  document.querySelector('.site-header .menu-btn')?.addEventListener('click',()=>{
+    if(!allowWarmup())return;
+    const link=document.createElement('link');
+    if(!link.relList.supports('prefetch'))return;
+    link.rel='prefetch';
+    link.as='document';
+    link.href='/product';
+    link.fetchPriority='low';
+    document.head.append(link);
+  },{once:true});
   const scenes=[...root.querySelectorAll<HTMLElement>('.scene')];
   const text=[...root.querySelectorAll<HTMLElement>('.scene-copy')];
   const labels=[...root.querySelectorAll<HTMLElement>('.caption > span')];
@@ -18,7 +31,8 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   const glass=root.querySelector<HTMLButtonElement>('[data-magnify]')!;
   let lens:ReturnType<typeof import('./cover-lens').coverLens>|undefined;
   let current=0,requested=0,revision=0,paintId=0;
-  let pan:Pan|undefined;
+  let pan:Pan|undefined, hold=0;
+  const touch=matchMedia('(pointer:coarse)');
   let preview=-1,progress=0;
   let release:Animation|undefined;
   let homeAnimation:Animation|undefined;
@@ -29,6 +43,13 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     const scene=scenes[n], template=scene.querySelector('template');
     if(template) template.replaceWith(template.content);
     return scene.querySelector('img')!;
+  }
+  // Only warm one adjacent image after a deliberate touch. Reuse its actual
+  // picture element so the browser chooses one resolution and one format.
+  function warm(n:number){
+    if(!allowWarmup() || !scenes[n].querySelector('template'))return;
+    const img=prepare(n);
+    void img.decode().catch(()=>{});
   }
   function arc(fraction:number,direction:number){
     return 'ellipse('+fraction*109+'% 136% at '+(direction>0?100:0)+'% 50%)';
@@ -126,7 +147,9 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     });
     if(refocus)text[current].querySelector('a')?.focus({preventScroll:true});
     if(reduced.matches)return rest();
-    const duration=dragged?Math.round(160+295*(1-distance)):660;
+    const duration=touch.matches
+      ? (dragged ? Math.round(105+190*(1-distance)) : 395)
+      : (dragged ? Math.round(160+295*(1-distance)) : 660);
     const origin=direction>0?'72% 54%':'28% 54%';
     const shape=dragged?[start,arc(1,direction)]:
       ['circle(0% at '+origin+')','circle(110% at '+origin+')'];
@@ -137,11 +160,15 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   }
 
   function stopPan(cancel:boolean){
+    clearTimeout(hold);
     const gesture=pan;
-    pan=undefined;
-    if(!gesture?.locked)return;
+    if(!gesture?.locked){pan=undefined;return}
+    // A flick may end before the next animation frame. Continue from the last
+    // finger position without starting the wipe again at the screen edge.
     cancelAnimationFrame(paintId);
+    if(!cancel && paintId)paint();
     paintId=0;
+    pan=undefined;
     if(root.hasPointerCapture(gesture.id))root.releasePointerCapture(gesture.id);
     const {delta,velocity,width}=gesture;
     const fling=Math.abs(delta)>16 && velocity*delta>0 && Math.abs(velocity)>.48;
@@ -155,12 +182,17 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     if(event.button!==0 || (event.target as Element).closest('a, button, .controls, [data-loupe]'))return;
     pan={id:event.pointerId,x:event.clientX,y:event.clientY,width:root.clientWidth,
       lastX:event.clientX,time:event.timeStamp,velocity:0,delta:0,locked:false};
+    if(event.pointerType==='touch'){
+      clearTimeout(hold);
+      hold=window.setTimeout(()=>{if(pan && !pan.locked)warm(step(current,1))},145);
+    }
   });
   root.addEventListener('pointermove',event=>{
     if(!pan || event.pointerId!==pan.id)return;
     const dx=event.clientX-pan.x, dy=event.clientY-pan.y;
     if(!pan.locked){
       if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+      clearTimeout(hold);
       if(Math.abs(dy)*1.15>Math.abs(dx)){pan=undefined;return}
       pan.locked=true;
       ++revision;
@@ -169,6 +201,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
       lens?.close();
       root.setPointerCapture(event.pointerId);
       root.setAttribute('data-sliding','');
+      prepare(step(current,dx<0?1:-1));
       index.enable();
     }
     const elapsed=event.timeStamp-pan.time;
@@ -195,10 +228,10 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   window.addEventListener('blur',()=>stopPan(true));
   root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>{
     const delta=Number(button.dataset.direction);
-    const warm=()=>{prepare(step(requested,delta));index.enable()};
+    const hint=()=>{if(allowWarmup()){warm(step(requested,delta));index.enable()}};
     button.addEventListener('click',()=>{stopPan(true);void show(delta)});
-    button.addEventListener('pointerenter',warm,{passive:true});
-    button.addEventListener('focus',warm);
+    button.addEventListener('pointerenter',hint,{passive:true});
+    button.addEventListener('focus',hint);
   });
   root.addEventListener('keydown',e=>{
     if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
@@ -210,6 +243,9 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     }
   });
   reduced.addEventListener('change',()=>{stopPan(true);requested=current;++revision;rest()});
+  glass.addEventListener('pointerdown',()=>{
+    if(!lens && allowWarmup())void import('./cover-lens').catch(()=>{});
+  },{passive:true});
   glass.addEventListener('click',async()=>{
     if(lens)return lens.toggle();
     const id=revision;

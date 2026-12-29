@@ -8,7 +8,7 @@ test('首页与深层链接按请求协商压缩，内容与构建文件一致�
     const response=await request.get('/product?source=perf',{headers});
     expect(response.status()).toBe(200);
     expect(response.headers()['vary']).toContain('Accept-Encoding');
-    expect(response.headers()['cache-control']).toBe('no-cache');
+    expect(response.headers()['cache-control']).toBe('public, max-age=60, must-revalidate');
     expect(response.headers()['content-encoding']||'').toBe(encoding);
     expect((await response.body()).equals(expected)).toBe(true);
     const head=await request.head('/product',{headers});
@@ -65,7 +65,7 @@ test.describe('移动端首屏资源预算',()=>{
       expect(bytes).toBeGreaterThan(50000);
       expect(bytes).toBeLessThan(340000);
       expect(paths.join(' ')).not.toMatch(/\.pdf|pdf\.worker|readerZoom|three-webgl|documents\/\w+\.png|\/images\/(conveyor|discussion|workroom|vine|storage|workshop|cellar|golden-rose)/);
-      expect(images).toContain('/media/mark.webp');
+      expect(images.filter(path=>path.startsWith('/media/mark.'))).toEqual(['/media/mark.avif']);
       if(path==='/') expect(images).toEqual(expect.arrayContaining(['/media/forest-bottle-portrait.avif']));
       if(path==='/quality') expect(images).toContain('/media/production-sm.avif');
       if(!['/contact','/quality'].includes(path)){
