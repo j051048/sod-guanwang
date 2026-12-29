@@ -82,6 +82,8 @@ export default function ContactForm({ business, support, address }: ContactProps
   const [busy, setBusy] = useState(false);
   const [reference, setReference] = useState('');
   const receipt = useRef<HTMLHeadingElement>(null);
+  const intentRef = useRef<HTMLSelectElement>(null);
+  const resume = useRef(false);
   const contactRef = useRef<HTMLInputElement>(null);
   const request = useRef<{ body: string; id: string } | null>(null);
 
@@ -116,12 +118,20 @@ export default function ContactForm({ business, support, address }: ContactProps
     };
   }, [attempt]);
 
-  useEffect(() => { if (reference) receipt.current?.focus(); }, [reference]);
+  useEffect(() => {
+    if (reference) receipt.current?.focus();
+    else if (resume.current) {
+      resume.current = false;
+      intentRef.current?.focus();
+    }
+  }, [reference]);
 
   const enabled = mode === 'online' || mode === 'local';
   const phone = intent === 'support' ? support || business : business;
   const archiveLine = archive ? `咨询资料：${archive}\n` : '';
   const prefix = intent === 'report' ? archiveLine : '';
+  const limit = 600 - archiveLine.length;
+  const heading = ['report', 'support', 'product'].includes(intent) ? topics[intent][0] : '洽谈合作';
   const note = `圣心生物，您好！我想了解${topics[intent][0]}。\n${prefix}${message.trim()}`.trim();
 
   async function copyNote() {
@@ -179,29 +189,41 @@ export default function ContactForm({ business, support, address }: ContactProps
 
   if (reference) return (
     <section className={styles.receipt} role="status">
-      <h2 tabIndex={-1} ref={receipt}>{mode === 'local' ? '演示咨询已保存在本地' : '已收到咨询'}</h2>
+      <h2 tabIndex={-1} ref={receipt}>
+        <svg aria-hidden="true" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor"
+          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="24" cy="24" r="22" pathLength="1" />
+          <path d="m14 24 7 7 14-15" pathLength="1" />
+        </svg>
+        {mode === 'local' ? '演示咨询已保存在本地' : '已收到咨询'}
+      </h2>
       <p>{mode === 'local' ? '本次测试未发送给企业。' : '请保存以下咨询编号，方便后续核对。'}</p>
       <p>咨询编号　<strong>{reference}</strong></p>
       <div className={styles.actions}>
-        <Button variant="secondary" size="lg" onClick={() => setReference('')}>继续咨询</Button>
+        <Button variant="secondary" size="lg" onClick={() => {
+          resume.current = true;
+          setReference('');
+        }}>继续咨询</Button>
         <PrivacyNotice mode={mode} address={address} />
       </div>
     </section>
   );
 
   return (
-    <form className={styles.form} method="post" onSubmit={submit}>
-      <h2>{['report', 'support', 'product'].includes(intent) ? topics[intent][0] : '洽谈合作'}</h2>
+    <form className={styles.form} method="post" onSubmit={submit} aria-busy={busy}>
+      <h2 key={heading}>{heading}</h2>
       {mode === 'local' && <p className={styles.local}>本地演示 · 请使用测试信息，记录仅保存在本地服务器，不会发送给企业。</p>}
       <div>
         <label className={styles.label} htmlFor="intent">咨询方向</label>
-        <select id="intent" name="intent" value={intent} disabled={busy} onChange={(event) => {
-          setIntent(event.target.value as Intent);
-          setCopy('ready');
-          setProblem('');
-        }}>
-          {Object.entries(topics).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
-        </select>
+        <div className={styles.control}>
+          <select id="intent" name="intent" ref={intentRef} value={intent} disabled={busy} onChange={(event) => {
+            setIntent(event.target.value as Intent);
+            setCopy('ready');
+            setProblem('');
+          }}>
+            {Object.entries(topics).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </div>
         {prefix && <p className={styles.explain}>{prefix}</p>}
         {phone && <a className={styles.tel} href={`tel:${phone}`}>{intent === 'support' && support ? '售后服务' : '商务咨询'}　{phone}</a>}
       </div>
@@ -216,13 +238,20 @@ export default function ContactForm({ business, support, address }: ContactProps
         </div>
       )}
       <div>
-        <label className={styles.label} htmlFor="message">需求说明（选填）</label>
-        <textarea id="message" name="message" rows={4} placeholder={topics[intent][1]} value={message}
-          maxLength={600 - archiveLine.length} disabled={busy} onChange={(event) => {
-            setMessage(event.target.value);
-            setCopy('ready');
-            setProblem('');
-          }} />
+        <div className={styles.messageLabel}>
+          <label className={styles.label} htmlFor="message">需求说明（选填）</label>
+          <span id="message-count" className={styles.count} data-near={limit - message.length <= 50 || undefined}>
+            {message.length} / {limit}
+          </span>
+        </div>
+        <div className={styles.control}>
+          <textarea id="message" name="message" rows={4} placeholder={topics[intent][1]} value={message}
+            aria-describedby="message-count" maxLength={limit} disabled={busy} onChange={(event) => {
+              setMessage(event.target.value);
+              setCopy('ready');
+              setProblem('');
+            }} />
+        </div>
       </div>
       {mode === 'pending' && <p role="status" className={styles.help}>正在确认在线咨询服务…</p>}
       {(mode === 'disabled' || mode === 'offline') && (
@@ -247,7 +276,7 @@ export default function ContactForm({ business, support, address }: ContactProps
           <PrivacyNotice mode={mode} address={address} />
         </div>
         {enabled ? (
-          <Button type="submit" size="lg" loading={busy}>{problem ? '重新提交' : '提交咨询'}</Button>
+          <Button type="submit" size="lg" loading={busy}>{busy ? '正在提交' : problem ? '重新提交' : '提交咨询'}</Button>
         ) : mode !== 'pending' && (
           <Button type="button" size="lg" aria-live="polite" onClick={copyNote}>
             {copy === 'copied' ? '已复制咨询内容' : '复制咨询内容'}

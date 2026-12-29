@@ -10,7 +10,8 @@ const pages = [
 ];
 const url = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const pageTitle = (home ? '圣果酶原液官网' : title) + ' | ' + brand;
-const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'page' : undefined;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (s: string) => path === s ? 'page' : undefined;
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -50,6 +51,7 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
         <BrandLink />
         <nav class="main-nav" aria-label="主要导航">
           {pages.slice(0,4).map(([href,name]) => <a href={href} aria-current={isActive(href)}>{name}</a>)}
+          <span data-nav-marker aria-hidden="true"></span>
         </nav>
         <a class="head-contact" href="/contact" aria-current={isActive('/contact')}>商务合作
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg>
@@ -97,6 +99,8 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
       </div>
     </footer>
     <script>
+      import { siteMotion } from '../components/site-motion';
+      siteMotion();
       const header = document.querySelector<HTMLElement>('.site-header')!;
       const menu = document.querySelector<HTMLDialogElement>('#site-menu')!;
       const trigger = header.querySelector<HTMLButtonElement>('.menu-btn')!;

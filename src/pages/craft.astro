@@ -33,16 +33,18 @@ import MountainLines from '../components/MountainLines.astro';
               </ResponsivePhoto>
             </div>
           </div>
-          <div class="grip" aria-hidden="true">
-            <svg viewBox="0 0 36 20" width="32" height="20" stroke="currentColor" stroke-width="1.6" fill="none">
-              <path d="M12 3 5 10l7 7m12-14 7 7-7 7"/>
-            </svg>
+          <div class="carrier" aria-hidden="true">
+            <div class="grip">
+              <svg viewBox="0 0 36 20" width="32" height="20" stroke="currentColor" stroke-width="1.8" fill="none">
+                <path d="M12 3 5 10l7 7m12-14 7 7-7 7"/>
+              </svg>
+            </div>
           </div>
           <input type="range" min="0" max="100" step="1" value="55" aria-label="拖动对照山地采摘和陶坛窖藏" />
         </div>
         <figcaption>
           <span>山地采摘</span>
-          <span class="hint">左右拖动</span>
+          <span class="hint"><span>左右拖动</span><span data-split aria-hidden="true"></span></span>
           <span>陶坛窖藏</span>
         </figcaption>
       </figure>
@@ -79,38 +81,80 @@ import MountainLines from '../components/MountainLines.astro';
 <script>
   const dial = document.querySelector<HTMLElement>('[data-dial]')!;
   const slider = dial.querySelector('input')!;
-  function updateDial() {
-    const amount = slider.valueAsNumber;
-    dial.style.setProperty('--craft-split', amount+'%');
-    slider.setAttribute('aria-valuetext', '山地采摘 '+amount+'%，陶坛窖藏 '+(100-amount)+'%');
+  const split = document.querySelector<HTMLElement>('[data-split]')!;
+  const grip = dial.querySelector<HTMLElement>('.grip')!;
+  let pointer: { id:number; x:number; y:number; left:number; width:number; offset:number; dragging:boolean } | undefined;
+  let frame=0, clientX=0, reported=-1;
+  function paint(amount:number) {
+    const value=Math.max(0,Math.min(100,amount));
+    dial.style.setProperty('--craft-split', value+'%');
+    // Keep the divider under the pointer between the slider's 1% steps.
+    const percent=Math.round(value);
+    if(reported===percent) return;
+    reported=percent;
+    slider.valueAsNumber=percent;
+    split.textContent=percent+' / '+(100-percent);
+    slider.setAttribute('aria-valuetext','山地采摘 '+percent+'%，陶坛窖藏 '+(100-percent)+'%');
   }
-  updateDial();
+  paint(slider.valueAsNumber);
   dial.classList.add('ready');
-  // A touch on a native range can change its value before a vertical scroll begins.
-  // Wait for horizontal intent or a tap, preserving the split on scroll.
-  let touch: { x:number; y:number; previous:string } | undefined;
-  function reveal() {
-    if (touch) return;
+  slider.addEventListener('input',()=>{
+    if(pointer) {
+      slider.valueAsNumber=reported;
+      return;
+    }
     dial.classList.add('engaged');
-    updateDial();
+    paint(slider.valueAsNumber);
+  });
+  slider.addEventListener('pointerdown',event=>{
+    if(pointer || !event.isPrimary || event.button!==0) return;
+    event.preventDefault();
+    const box=slider.getBoundingClientRect();
+    const handle=grip.getBoundingClientRect();
+    const delta=event.clientX-handle.left-handle.width/2;
+    pointer={
+      id:event.pointerId,x:event.clientX,y:event.clientY,left:box.left,width:box.width,
+      offset:Math.abs(delta)<=handle.width/2 ? delta : 0,dragging:false
+    };
+    slider.setPointerCapture(event.pointerId);
+    slider.focus({preventScroll:true});
+  });
+  function release(){
+    if(!pointer) return;
+    cancelAnimationFrame(frame);
+    frame=0;
+    const {id}=pointer;
+    pointer=undefined;
+    dial.classList.remove('dragging');
+    if(slider.hasPointerCapture(id)) slider.releasePointerCapture(id);
   }
-  slider.addEventListener('pointerdown', e => {
-    if (e.isPrimary && e.pointerType==='touch') touch={x:e.clientX,y:e.clientY,previous:slider.value};
+  slider.addEventListener('pointermove',event=>{
+    if(pointer?.id!==event.pointerId) return;
+    if(!pointer.dragging) {
+      const dx=Math.abs(event.clientX-pointer.x), dy=Math.abs(event.clientY-pointer.y);
+      if(Math.max(dx,dy)<(event.pointerType==='touch'?7:3)) return;
+      if(dx<=dy) return release();
+      pointer.dragging=true;
+      dial.classList.add('engaged','dragging');
+    }
+    clientX=event.clientX;
+    if(!frame) frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(pointer) paint((clientX-pointer.left-pointer.offset)*100/pointer.width);
+    });
   });
-  slider.addEventListener('pointermove', e => {
-    if (!touch || !e.isPrimary || Math.abs(e.clientX-touch.x) <= Math.max(6,Math.abs(e.clientY-touch.y))) return;
-    touch=undefined;
-    reveal();
+  slider.addEventListener('pointerup',event=>{
+    if(pointer?.id!==event.pointerId) return;
+    dial.classList.add('engaged');
+    const offset=pointer.dragging ? pointer.offset : 0;
+    paint(Math.round((event.clientX-pointer.left-offset)*100/pointer.width));
+    release();
   });
-  slider.addEventListener('pointercancel', () => {
-    if (touch) slider.value=touch.previous;
-    touch=undefined;
-  });
-  slider.addEventListener('pointerup', () => {
-    touch=undefined;
-    reveal();
-  });
-  slider.addEventListener('input', reveal);
+  for(const event of ['pointercancel','lostpointercapture'] as const) {
+    slider.addEventListener(event,e=>{
+      if(pointer?.id===e.pointerId) release();
+    });
+  }
 </script>
 
 <style>
@@ -170,31 +214,39 @@ import MountainLines from '../components/MountainLines.astro';
   .photos, .photos img, .day { position:absolute; inset:0; width:100%; height:100%; }
   .photos { border-radius:50%; overflow:hidden; background:#42283f; box-shadow:0 1.5vw 5vw #15091e50; }
   .photos img { object-fit:cover; }
-  .day { clip-path:inset(0 calc(100% - var(--craft-split)) 0 0); }
-  .day img { object-position:right center; }
-  .day::after { content:''; position:absolute; inset:0 auto 0 var(--craft-split); border-left:2px solid #fff5dd; transform:translateX(-2px); }
-  .grip,.dial input {
-    display:none;
+  .day { overflow:hidden; transform:translateX(calc(var(--craft-split) - 100%)); }
+  .day img { object-position:right center; transform:translateX(calc(100% - var(--craft-split))); }
+  .day::after { content:''; position:absolute; inset:0 0 0 auto; width:2px; background:#fff5dd; box-shadow:0 0 7px #140d21aa; }
+  .carrier,.dial input { display:none; position:absolute; inset:0; }
+  .carrier { pointer-events:none; transform:translateX(var(--craft-split)); }
+  .grip {
     position:absolute;
     top:50%;
-    left:var(--craft-split);
-    transform:translate(-50%,-50%);
-  }
-  .grip {
-    color:var(--plum);
+    translate:-50% -50%;
+    display:grid;
+    place-items:center;
+    overflow:hidden;
+    color:#fff8e6;
     width:clamp(46px,4.1vw,70px);
     aspect-ratio:1;
     border-radius:50%;
-    background:var(--paper);
-    box-shadow:0 3px 19px #28113255;
-    place-items:center;
-    transition:background .25s;
+    border:1px solid #fff7d9df;
+    background:linear-gradient(145deg,#fff6e43d,transparent 47%,#f8ce881f),#281731b5;
+    backdrop-filter:blur(9px) saturate(1.3);
+    box-shadow:inset 0 2px 3px #fff1ca85,inset 0 -1px 4px #fff8d966,0 4px 18px #1c0e28a8;
+    transition:transform .3s var(--ease);
+  }
+  .grip::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:radial-gradient(ellipse 50% 23% at 50% 0%,#fff7df9c,transparent);
+    transform:translateX(calc(var(--craft-split) - 50%));
   }
   .grip svg { width:58%; transition:transform .35s var(--ease); }
   .dial input {
     appearance:none;
     margin:0;
-    left:50%;
     width:100%;
     height:100%;
     opacity:0;
@@ -202,12 +254,13 @@ import MountainLines from '../components/MountainLines.astro';
     touch-action:pan-y pinch-zoom;
     clip-path:circle(50%);
   }
-  .dial input::-webkit-slider-thumb { appearance:none; width:2px; height:100%; }
-  .dial input::-moz-range-thumb { appearance:none; width:2px; height:100%; border:0; }
-  .dial.ready :is(.grip,input) { display:grid; }
-  .dial:focus-within .grip { outline:2px solid var(--plum); outline-offset:-5px; }
-  .dial:has(input:active) .grip { background:var(--metal); }
-  .dial:has(input:hover) .grip svg { transform:scaleX(1.23); }
+  .dial.ready :is(.carrier,input) { display:block; }
+  .dial:has(input:focus-visible) .grip { outline:2px solid #fff; outline-offset:4px; }
+  .dial.dragging .grip { transform:scale(1.12,1.04); }
+  .dial.dragging .grip svg { transform:scaleX(1.26); }
+  @media(hover:hover){
+    .dial:has(input:hover):not(.dragging) .grip { transform:scale(1.06); }
+  }
   figcaption {
     display:flex;
     align-items:center;
@@ -221,7 +274,11 @@ import MountainLines from '../components/MountainLines.astro';
     font-weight:450;
   }
   .hint { display:none; gap:1em; align-items:center; color:var(--metal); font-size:.88em; }
-  .dial.ready + figcaption .hint { display:inline-flex; }
+  .dial.ready + figcaption .hint { display:inline-grid; grid-template-columns:auto 4.8em auto; }
+  .hint span { grid-area:1/2; }
+  .hint [data-split] { font-variant-numeric:tabular-nums; letter-spacing:.05em; opacity:0; font-size:1.1em; }
+  .dial:is(.dragging,:has(input:focus-visible)) + figcaption .hint span { opacity:0; }
+  .dial:is(.dragging,:has(input:focus-visible)) + figcaption .hint [data-split] { opacity:1; }
   .hint::before,.hint::after { content:''; width:clamp(25px,3.9vw,80px); height:1px; background:#ddb87a7f; }
   @property --craft-split { syntax:'<percentage>'; inherits:true; initial-value:55%; }
   @media (prefers-reduced-motion:no-preference) {

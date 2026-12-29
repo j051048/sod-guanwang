@@ -1,0 +1,223 @@
+import BezierEasing from 'bezier-easing';
+import {rollingIndex} from './rolling-index';
+
+interface Pan {
+  id:number; x:number; y:number; width:number; lastX:number; time:number;
+  velocity:number; delta:number; locked:boolean;
+}
+
+const soften=BezierEasing(.17,.7,.32,1);
+const settle='cubic-bezier(.17,.82,.23,1)';
+
+export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
+  const scenes=[...root.querySelectorAll<HTMLElement>('.scene')];
+  const text=[...root.querySelectorAll<HTMLElement>('.scene-copy')];
+  const labels=[...root.querySelectorAll<HTMLElement>('.caption > span')];
+  const index=rollingIndex(root.querySelector<HTMLElement>('.counter span')!,1);
+  const rail=root.querySelector<HTMLElement>('.counter i')!;
+  const glass=root.querySelector<HTMLButtonElement>('[data-magnify]')!;
+  let lens:ReturnType<typeof import('./cover-lens').coverLens>|undefined;
+  let current=0,requested=0,revision=0,paintId=0;
+  let pan:Pan|undefined;
+  let preview=-1,progress=0;
+  let release:Animation|undefined;
+  let homeAnimation:Animation|undefined;
+  let copyAnimation:Animation|undefined;
+
+  function step(from:number,delta:number){return (from+delta+scenes.length)%scenes.length}
+  function prepare(n:number){
+    const scene=scenes[n], template=scene.querySelector('template');
+    if(template) template.replaceWith(template.content);
+    return scene.querySelector('img')!;
+  }
+  function arc(fraction:number,direction:number){
+    return 'ellipse('+fraction*109+'% 136% at '+(direction>0?100:0)+'% 50%)';
+  }
+  function rest(){
+    cancelAnimationFrame(paintId);
+    paintId=0;
+    release?.cancel();
+    homeAnimation?.cancel();
+    copyAnimation?.cancel();
+    release=homeAnimation=copyAnimation=undefined;
+    scenes.forEach((scene,i)=>{
+      scene.classList.toggle('front',i===current);
+      scene.style.removeProperty('clip-path');
+      scene.style.removeProperty('z-index');
+      scene.style.removeProperty('translate');
+    });
+    text.forEach(el=>el.style.removeProperty('translate'));
+    rail.style.removeProperty('--pull');
+    root.removeAttribute('data-sliding');
+    root.removeAttribute('aria-busy');
+    preview=-1;
+    progress=0;
+  }
+
+  // Clip in screen coordinates so the centre of the curved edge follows the finger.
+  // The foreground lettering moves less than the image and remains readable.
+  function paint(){
+    paintId=0;
+    if(!pan?.locked || reduced.matches) return;
+    const direction=pan.delta<0?1:-1;
+    const target=step(current,direction);
+    if(preview!==target){
+      if(preview>=0) scenes[preview].classList.remove('front');
+      preview=target;
+      const image=prepare(target);
+      if(!image.complete) image.decode().then(()=>{if(pan?.locked) schedule()}).catch(()=>{});
+    }
+    progress=Math.min(1,Math.abs(pan.delta)/pan.width);
+    const pull=soften(progress)*direction;
+    const scene=scenes[target];
+    scenes[current].style.translate=(-pull*3.2)+'% 0';
+    text[current].style.translate=(-pull*6)+'% 0';
+    rail.style.setProperty('--pull',String(pull*.75));
+    const image=scene.querySelector('img')!;
+    if(!image.complete || !image.naturalWidth) return;
+    scene.style.clipPath=arc(progress/1.09,direction);
+    scene.style.zIndex='2';
+    scene.classList.add('front');
+  }
+  function schedule(){ if(!paintId)paintId=requestAnimationFrame(paint) }
+
+  function rewind(){
+    requested=current;
+    root.removeAttribute('data-sliding');
+    rail.style.removeProperty('--pull');
+    if(!progress || preview===-1 || reduced.matches) return rest();
+    const options={duration:240,easing:settle};
+    const previous=scenes[current], copy=text[current], next=scenes[preview];
+    homeAnimation=previous.animate({translate:[previous.style.translate,'0% 0']},options);
+    copyAnimation=copy.animate({translate:[copy.style.translate,'0% 0']},options);
+    if(next.classList.contains('front')){
+      release=next.animate({clipPath:[next.style.clipPath,arc(0,preview===step(current,1)?1:-1)]},options);
+    }
+    const id=revision;
+    homeAnimation.onfinish=()=>{if(id===revision)rest()};
+  }
+
+  async function show(direction:number,dragged=false){
+    const target=step(requested,direction), id=++revision;
+    lens?.close();
+    if(!dragged) rest();
+    requested=target;
+    if(target===current)return rest();
+    const next=scenes[target], image=prepare(target);
+    root.setAttribute('aria-busy','true');
+    await image.decode().catch(()=>{});
+    if(id!==revision) return;
+    if(!image.naturalWidth)return rewind();
+    const previous=current;
+    const refocus=text[previous].contains(document.activeElement);
+    const canContinue=dragged && preview===target && next.classList.contains('front');
+    const start=canContinue?next.style.clipPath:arc(0,direction);
+    const distance=canContinue?progress:0;
+    const from=scenes[previous].style.translate||'0% 0';
+    rest();
+    current=target;
+    root.style.setProperty('--page',String(current));
+    index.update(current+1,direction);
+    scenes.forEach((scene,i)=>{
+      scene.style.zIndex=i===current?'2':i===previous?'1':'0';
+      scene.classList.toggle('front',i===current||i===previous);
+      scene.setAttribute('aria-hidden',String(i!==current));
+      text[i].hidden=labels[i].hidden=i!==current;
+    });
+    if(refocus)text[current].querySelector('a')?.focus({preventScroll:true});
+    if(reduced.matches)return rest();
+    const duration=dragged?Math.round(160+295*(1-distance)):660;
+    const origin=direction>0?'72% 54%':'28% 54%';
+    const shape=dragged?[start,arc(1,direction)]:
+      ['circle(0% at '+origin+')','circle(110% at '+origin+')'];
+    const timing={duration,easing:dragged?settle:'cubic-bezier(.52,.03,.18,1)'};
+    release=next.animate({clipPath:shape},timing);
+    homeAnimation=scenes[previous].animate({translate:[from,(-direction*4.5)+'% 0']},timing);
+    release.onfinish=()=>{if(id===revision)rest()};
+  }
+
+  function stopPan(cancel:boolean){
+    const gesture=pan;
+    pan=undefined;
+    if(!gesture?.locked)return;
+    cancelAnimationFrame(paintId);
+    paintId=0;
+    if(root.hasPointerCapture(gesture.id))root.releasePointerCapture(gesture.id);
+    const {delta,velocity,width}=gesture;
+    const fling=Math.abs(delta)>16 && velocity*delta>0 && Math.abs(velocity)>.48;
+    const reversal=velocity*delta<0 && Math.abs(velocity)>.36;
+    if(!cancel && !reversal && (fling || Math.abs(delta)>Math.min(115,width*.18))){
+      void show(delta<0?1:-1,true);
+    }else rewind();
+  }
+  root.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary){stopPan(true);return}
+    if(event.button!==0 || (event.target as Element).closest('a, button, .controls, [data-loupe]'))return;
+    pan={id:event.pointerId,x:event.clientX,y:event.clientY,width:root.clientWidth,
+      lastX:event.clientX,time:event.timeStamp,velocity:0,delta:0,locked:false};
+  });
+  root.addEventListener('pointermove',event=>{
+    if(!pan || event.pointerId!==pan.id)return;
+    const dx=event.clientX-pan.x, dy=event.clientY-pan.y;
+    if(!pan.locked){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+      if(Math.abs(dy)*1.15>Math.abs(dx)){pan=undefined;return}
+      pan.locked=true;
+      ++revision;
+      requested=current;
+      rest();
+      lens?.close();
+      root.setPointerCapture(event.pointerId);
+      root.setAttribute('data-sliding','');
+      index.enable();
+    }
+    const elapsed=event.timeStamp-pan.time;
+    if(elapsed>0){
+      const speed=(event.clientX-pan.lastX)/Math.max(4,elapsed);
+      pan.velocity=elapsed>75?speed:pan.velocity*.25+speed*.75;
+      pan.lastX=event.clientX;
+      pan.time=event.timeStamp;
+    }
+    pan.delta=dx;
+    schedule();
+  });
+  root.addEventListener('pointerup',event=>{
+    if(!pan || event.pointerId!==pan.id)return;
+    if(event.timeStamp-pan.time>85)pan.velocity=0;
+    stopPan(false);
+  });
+  function cancel(event:PointerEvent){
+    if(event.pointerId===pan?.id)stopPan(true);
+  }
+  root.addEventListener('pointercancel',cancel);
+  root.addEventListener('lostpointercapture',cancel);
+  root.addEventListener('pointerleave',()=>{if(!pan?.locked)pan=undefined});
+  window.addEventListener('blur',()=>stopPan(true));
+  root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>{
+    const delta=Number(button.dataset.direction);
+    const warm=()=>{prepare(step(requested,delta));index.enable()};
+    button.addEventListener('click',()=>{stopPan(true);void show(delta)});
+    button.addEventListener('pointerenter',warm,{passive:true});
+    button.addEventListener('focus',warm);
+  });
+  root.addEventListener('keydown',e=>{
+    if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
+    if(e.key==='Escape'){stopPan(true);lens?.close();return}
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      stopPan(true);
+      void show(e.key==='ArrowRight'?1:-1);
+    }
+  });
+  reduced.addEventListener('change',()=>{stopPan(true);requested=current;++revision;rest()});
+  glass.addEventListener('click',async()=>{
+    if(lens)return lens.toggle();
+    const id=revision;
+    try{
+      const {coverLens}=await import('./cover-lens');
+      if(id!==revision)return;
+      lens??=coverLens(root,glass,reduced);
+      lens.toggle();
+    }catch{glass.hidden=true}
+  });
+}

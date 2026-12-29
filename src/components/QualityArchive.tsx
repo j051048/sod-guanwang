@@ -67,7 +67,8 @@ const records = {
 };
 
 type Archive = keyof typeof records;
-const tabs = (Object.keys(records) as Archive[]).map((key) => ({
+const keys = Object.keys(records) as Archive[];
+const tabs = keys.map((key) => ({
   value: key, label: records[key].tab, controls: 'quality-' + key,
 }));
 
@@ -77,11 +78,34 @@ function currentTab(): Archive {
   return tabs.find((tab) => tab.value === key)?.value ?? 'license';
 }
 
+// A new sheet owns its load state. A slow response from an earlier selection
+// cannot reveal a different document under the current caption.
+function Sheet({ selected, incoming }: { selected: Archive; incoming: boolean }) {
+  const [status, setStatus] = useState<'initial' | 'loading' | 'ready' | 'failed'>(incoming ? 'loading' : 'initial');
+  const record = records[selected];
+  return <span className={s.sheet} data-image={status}
+    onLoadCapture={status === 'loading' ? () => setStatus('ready') : undefined}>
+    {selected === 'report' ? <ReportPage preview /> : status === 'failed' ?
+      <span role="status">无法预览，请打开原图</span> :
+      <>
+        <Certificate alt={record.caption} src={record.file.replace('.png','.webp')}
+          onError={() => setStatus('failed')} />
+        {status === 'loading' && <span role="status" className={s.loading}>正在载入证照…</span>}
+      </>}
+  </span>;
+}
+
+type Selection = { selected: Archive; direction?: 'forward' | 'back' };
 export default function QualityArchive({ children }: { children?: ReactNode }) {
-  const [selected, setSelected] = useState<Archive>('license');
+  const [{ selected, direction }, setSelection] = useState<Selection>({ selected: 'license' });
+  const position = keys.indexOf(selected);
   const [reading, setReading] = useState(false);
   useEffect(() => {
-    function sync() { setReading(false); setSelected(currentTab()); }
+    function sync() {
+      setReading(false);
+      const selected = currentTab();
+      setSelection(prev => prev.selected === selected ? prev : { selected });
+    }
     sync();
     window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
@@ -92,7 +116,8 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
   }, []);
 
   function select(key: Archive) {
-    setSelected(key);
+    if (key === selected) return;
+    setSelection({ selected: key, direction: keys.indexOf(key) > position ? 'forward' : 'back' });
     const url = new URL(window.location.href);
     url.hash = '';
     url.searchParams.set('tab', key);
@@ -105,7 +130,7 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
     if (active.file !== reportUrl) preload(active.file, { as: 'image' });
     setReading(true);
   }
-  return <section className={s.archive} aria-labelledby="quality-title">
+  return <section className={s.archive} data-direction={direction} aria-labelledby="quality-title">
     <header className={s.intro}>
       <h1 id="quality-title">品质档案</h1>
       <SegmentedControl className={s.tabs} aria-label="档案类别" kind="tabs" variant="underline"
@@ -116,15 +141,20 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
       {children}
       <div className={s.index} aria-hidden="true">
         <span>{selected === 'standard' ? '资料引用' : selected === 'report' ? '报告原文' : '证照原图'}</span>
-        <span>0{tabs.findIndex(tab => tab.value === selected) + 1} <i/> 0{tabs.length}</span>
+        <span>
+          <span className={s.number}>0<span className={s.digit}>
+            <span className={s.roll} style={{ transform: `translateY(${-position * 100}%)` }}>
+              {keys.map((key, i) => <span key={key}>{i + 1}</span>)}
+            </span>
+          </span></span>
+          <i><span style={{ transform: `scaleX(${(position + 1) / tabs.length})` }} /></i>
+          0{tabs.length}
+        </span>
       </div>
       {active.file ? <button className={s.preview} onClick={open}
         aria-label={'放大查看' + active.title} aria-haspopup="dialog" type="button">
-        <span className={s.sheet} key={selected}>
-          {selected === 'report' ? <ReportPage preview /> :
-            <Certificate alt={active.caption} src={active.file.replace('.png','.webp')}/>}
-        </span>
-        <span className={s.caption}>{active.caption}<span className={s.maximize}><Icon name="expand" /></span></span>
+        <Sheet key={selected} selected={selected} incoming={!!direction} />
+        <span className={s.caption}><span key={selected}>{active.caption}</span><span className={s.maximize}><Icon name="expand" /></span></span>
       </button> : <figure className={s.reference}>
         <img src="/images/workroom.webp" alt="台江生产车间的实景照片"/>
         <figcaption className={s.caption}>{active.caption}</figcaption>

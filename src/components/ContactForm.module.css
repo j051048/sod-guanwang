@@ -124,7 +124,7 @@
   align-content:center;
   gap:clamp(22px,2vw,36px);
 }
-.form { --edge:#bfb1b8;--focus:#735163 }
+.form { --edge:#bfb1b8;--focus:#61376a }
 .form select,.form textarea {
   display:block;
   width:100%;
@@ -144,8 +144,29 @@
 .form select:hover,.form textarea:hover { border-color:var(--focus) }
 .form select:focus,.form textarea:focus {
   border-color:var(--focus);
-  box-shadow:inset 0 -1px 0 var(--focus);
   outline:none;
+}
+.control,.fields :global(.ui-tfc__box) { position:relative }
+.control::after,.fields :global(.ui-tfc__box)::after {
+  content:'';
+  position:absolute;
+  pointer-events:none;
+  inset:auto 0 0;
+  height:2px;
+  background:var(--focus);
+  transform:scaleX(0);
+  transform-origin:left;
+}
+.control:focus-within::after,
+.fields :global(.ui-tfc:not([data-invalid]) .ui-tfc__box:focus-within)::after { transform:scaleX(1) }
+.messageLabel { display:flex;align-items:baseline;justify-content:space-between;gap:.5rem }
+.count { font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap }
+.count[data-near] { color:#8c411d;font-weight:600 }
+@media (forced-colors:active) {
+  .form select:focus,.form textarea:focus,.fields :global(.ui-tfc__box:focus-within) {
+    outline:2px solid Highlight;
+    outline-offset:2px;
+  }
 }
 .label,.fields :global(.ui-tfc__label) {
   display:block;
@@ -158,7 +179,7 @@
 .fields :global(.ui-tfc[data-size=lg]) {
   --ui-tfc-shadow:inset 0 -1px 0 var(--edge);
   --ui-tfc-shadow-hover:inset 0 -1px 0 var(--focus);
-  --ui-tfc-shadow-focus:inset 0 -2px 0 var(--focus);
+  --ui-tfc-shadow-focus:inset 0 -1px 0 var(--focus);
   --ui-tfc-surface:transparent;
   --h:47px;
   --fs:16px;
@@ -202,7 +223,21 @@
 .privacyText { font-size: 1rem; line-height: 1.8; color: var(--ink); }
 .privacyText p + p { margin-top: .8rem; }
 .receipt { justify-items: start; overflow-wrap: anywhere; }
-.receipt strong { font-weight: 550; font-variant-numeric: tabular-nums; }
+.receipt h2 { display:flex;align-items:center;gap:.45em }
+.receipt h2 svg { flex:none;width:1.06em;height:1.06em;color:var(--plum) }
+.receipt h2 circle { stroke:var(--gold) }
+.receipt strong { font-weight: 550; font-variant-numeric: tabular-nums; user-select:all; }
+@media (prefers-reduced-motion:no-preference) {
+  .control::after,.fields :global(.ui-tfc__box)::after { transition:transform .32s var(--ease) }
+  .form h2,.explain,.manual,.error,.receipt { animation:settle .34s var(--ease) }
+  .receipt h2 circle,.receipt h2 path {
+    stroke-dasharray:1;
+    animation:draw .52s var(--ease) backwards;
+  }
+  .receipt h2 path { animation-duration:.28s;animation-delay:.2s }
+}
+@keyframes settle { from { opacity:.35;transform:translateY(6px) } }
+@keyframes draw { from { stroke-dashoffset:1 } }
 
 @media (min-width:580px) {
   .fields { grid-template-columns:1.22fr 1fr;column-gap:clamp(20px,2.25vw,40px) }
@@ -242,6 +277,7 @@
 }
 @media (max-width:555px) {
   .fields { gap:22px }
+  .receipt .actions { width:100% }
   .actions :global(.ui-buttonc[data-size=lg]) { width:100% }
   .local,.help,.error,.explain,.manual { font-size:.88rem }
 }

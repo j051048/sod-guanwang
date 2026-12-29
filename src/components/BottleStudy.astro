@@ -1,11 +1,24 @@
 <figure class="bottle-study" data-bottle-study>
+  <div class="dial" aria-hidden="true">
+    <div class="track">
+      <svg viewBox="0 0 460 460" fill="none" stroke="currentColor">
+        <circle cx="230" cy="230" r="208" stroke-width=".6"/>
+        <path d="m22 222 7 8-7 8-7-8Zm416 0 7 8-7 8-7-8Z" fill="currentColor"/>
+      </svg>
+      <svg class="ticks" viewBox="0 0 460 460" fill="none" stroke="currentColor">
+        <circle cx="230" cy="230" r="222" pathLength="144" stroke-dasharray=".12 .88" stroke-width="5"/>
+        <circle cx="230" cy="230" r="221" pathLength="360" stroke-dasharray=".42 44.58" stroke-width="14" stroke="#80451d"/>
+      </svg>
+    </div>
+    <span data-angle hidden>000°</span>
+  </div>
   <div class="bottle-art">
     <picture>
       <source type="image/avif" media="(max-width:780px)" srcset="/media/bottle-sm.avif" />
       <source type="image/avif" srcset="/media/bottle.avif" />
       <img alt="圣果酶原液包装示意，绿色圣果酶商标与金色山纹紫标" src="/study/bottle.webp?v=sgm" width="720" height="1440" fetchpriority="high" decoding="async"/>
     </picture>
-    <canvas hidden aria-label="旋转圣果酶原液瓶身" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0"></canvas>
+    <canvas hidden aria-label="旋转圣果酶原液瓶身" aria-description="左右拖动，或使用方向键每次旋转 45 度，按 Home 或 0 回到正面" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="正面" tabindex="0"></canvas>
   </div>
   <figcaption>
     <div class="rotation" hidden>
@@ -29,6 +42,12 @@
 
 <style>
   .bottle-study { position:absolute;inset:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;isolation:isolate; }
+  .dial { position:absolute;top:45%;left:50%;translate:-50% -50%;width:min(40vw,69svh,720px);aspect-ratio:1;pointer-events:none;color:#aa723f;animation:bloom .92s var(--ease) backwards; }
+  @keyframes bloom { from{scale:.83;opacity:0} }
+  .track,.track svg { position:absolute;inset:0;width:100%;height:100%; }
+  .track { opacity:.65; }
+  .dial:has([data-angle]:not([hidden])) .track { mask-image:radial-gradient(ellipse 12% 5% at 95% 50%, transparent 80%, black 100%); }
+  [data-angle] { position:absolute;top:50%;left:95%;translate:-50% -50%;color:#79502c;font:400 clamp(18px,1.7vw,28px)/1 var(--roman);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.04em; }
   .bottle-art { position:relative;height:100%;aspect-ratio:1/2;max-width:100%; }
   .bottle-art:before,.bottle-art:after { content:'';position:absolute;z-index:-1;bottom:-.4%;height:4.7%;left:11%;width:78%;background:radial-gradient(ellipse closest-side,#29111fd1,#47263564 56%,transparent 100%); }
   .bottle-art:before { left:-42%;width:132%;height:6.4%;bottom:-.4%;background:radial-gradient(ellipse closest-side,#4929355c,#65483619 75%,transparent);transform:rotate(3deg); }
@@ -46,6 +65,11 @@
   .rotation button[data-rotate="-1"]:hover svg { transform:translateX(-4px); }
   .rotation button[data-rotate="1"]:hover svg { transform:translateX(4px); }
   .rotation button[data-rotate="0"]:hover { text-decoration:underline;text-underline-offset:.3em; }
+  @media(max-width:1050px) { .dial{width:43vw} }
+  @media(max-width:780px) {
+    .dial{width:min(80vw,calc(100svh - 436px),505px);min-width:min(74vw,335px);top:43%}
+    [data-angle]{font-size:clamp(15px,4.5vw,21px)}
+  }
   @media(max-width:380px) {
     .bottle-study figcaption { gap:6px;font-size:11px; }
     .rotation button { min-width:38px; }

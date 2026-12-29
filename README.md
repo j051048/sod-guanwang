@@ -69,11 +69,15 @@ npm.cmd run test:e2e
 
 浏览器每次访问 HTML 都会验证版本，静态图片和字体可复用一小时。替换同名图片后如需立即生效，请同时更新资源路径。带内容指纹的脚本使用长期缓存。原件由 Astro 响应，支持 PDF 分段请求。咨询 API 与健康检查始终禁用缓存。内存缓存仅收录构建清单中的公开文件，按未压缩和压缩数据合计限制为 24 MiB。
 
-详见[首访、复访、交互和本地服务性能报告](docs/performance.md)。浏览器回归测试加入了六个页面的首屏传输预算和缓存行为检查。
+详见 [V5 首访、复访和本地服务性能报告](docs/performance.md)。浏览器回归测试包含六个页面的首屏传输预算和缓存行为检查。
+
+## 交互升级
+
+[V5.1 交互设计与实测](docs/interaction-design.md) 收录了首页拖动切景、瓶标放大镜、瓶身惯性、工艺圆窗等操作说明，以及十个参考项目的取舍和六个页面的性能对照。
 
 ## 设计与内容维护
 
-- [首页封面](src/components/ForestCover.astro) 使用浏览器原生动画切景。首屏优先下载匹配屏幕比例的主图，其他场景等到指针靠近切换按钮、键盘聚焦或用户切换时加载。下一张图解码后再切换。
+- [首页封面](src/components/ForestCover.astro) 优先下载匹配屏幕比例的主图，其他场景按操作意图加载。[横拖切景](src/components/cover-gestures.ts) 支持反拖取消，慢网时保留上一张图。[放大镜](src/components/cover-lens.ts) 首次打开时加载，复用当前图片。
 - [图鉴和工艺](src/components/Journey.astro) 直接输出 HTML，窄屏接近图鉴时加载 Embla Carousel。选中的果实同步到[山果、陶坛和原液圆窗](src/components/Origins.astro)。宽屏上可随滚动前进或倒回。手机、矮屏及启用减少动态效果的设备用章节按钮操作。
 - [产品页](src/pages/product.astro) 通过 [BottleStudy](src/components/BottleStudy.astro) 先显示静态图。[交互控制](src/components/bottleController.ts) 检查节流偏好和 WebGL 2，按需导入[瓶身渲染器](src/components/bottleScene.ts)。静止、离开视口和切到后台时暂停绘制。图形上下文丢失时显示备用图。
 - [关于圣心](src/pages/about.astro) 包含 [山形线稿](src/components/MountainLines.astro) 和 [实景影集](src/components/CompanyAlbum.astro)。影集支持滑动、方向键、照片放大和 Esc 关闭。公司和品质页面的检测报告签发日均依据 HC20240614396A 原件第 2 页更新为 2024 年 7 月 3 日。

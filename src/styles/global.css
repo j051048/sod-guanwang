@@ -44,7 +44,7 @@ button:disabled{cursor:default}
 .brand{display:inline-flex;align-items:center;flex:none;width:var(--header)}
 .brand img{display:block;width:100%;height:auto}
 .site-foot .brand{width:clamp(106px,9vw,150px)}
-.main-nav{margin-inline:auto;display:flex;align-items:center;gap:clamp(22px,3.6vw,76px)}
+.main-nav{position:relative;margin-inline:auto;display:flex;align-items:center;gap:clamp(22px,3.6vw,76px)}
 .main-nav a,.head-contact{position:relative;display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.1vw,20px);letter-spacing:.055em;font-weight:500;white-space:nowrap}
 .head-contact{border:1px solid currentColor;padding:.55em 1.28em;border-radius:50px;gap:1.2em;transition:background .28s,color .28s}
 .site-header.overlay:not(.scrolled) .head-contact{border-color:#fff9eeb3}
@@ -58,12 +58,32 @@ button:disabled{cursor:default}
 .head-contact svg{transition:transform .22s var(--ease)}
 .main-nav a::after{content:'';height:1px;background:currentColor;position:absolute;inset:auto 0 2px;transform:scaleX(0);transform-origin:left;transition:transform .24s var(--ease)}
 .main-nav a:is(:hover,[aria-current])::after,.head-contact[aria-current]::after{transform:scaleX(1)}
+[data-nav-marker]{pointer-events:none;position:absolute;left:0;bottom:1px;height:1px;background:currentColor;opacity:0}
+[data-nav-marker]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;background:#b38445;transform:translate(-50%,-50%) rotate(45deg)}
+.overlay:not(.scrolled) [data-nav-marker]::after{background:#f8d79a}
+.main-nav[data-ready] [data-nav-marker]{transition:transform .4s var(--ease),width .34s var(--ease),opacity .19s}
+.main-nav[data-ready] a::after{display:none}
+.head-contact:active,.cta:active,.explore:active{scale:.97}
+@media(prefers-reduced-motion:no-preference){
+  .cta,.explore,.head-contact{transition:background-color .28s,color .25s,scale .28s var(--ease)}
+  .head-contact,.cta,.explore{position:relative;isolation:isolate}
+  :is(.head-contact,.cta,.explore,[data-direction],[data-magnify])::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse 65% 180% at var(--hot-x,50%) var(--hot-y,0%),#fff9db4d,transparent);
+    transition:opacity .28s
+  }
+  :is(.head-contact,.cta,.explore,[data-direction],[data-magnify])[data-lit]::before{opacity:.76}
+  [data-direction],[data-magnify]{position:relative}
+  :is(.head-contact,.cta,.explore,[data-direction],[data-magnify]) svg{translate:var(--tip-x,0) var(--tip-y,0);transition:translate .27s var(--ease),transform .36s var(--ease)}
+  [data-lit] svg{transition-duration:90ms,.36s}
+}
 .menu-btn{display:none;align-items:center;justify-content:center;flex-direction:column;width:44px;height:44px;gap:7px;margin-right:-6px}
 .menu-btn span{width:28px;height:1.7px;background:currentColor}
 .close-menu span:first-child{transform:translateY(4.4px) rotate(45deg)}
 .close-menu span:last-child{transform:translateY(-4.4px) rotate(-45deg)}
 #site-menu{border:none;inset:0 0 auto;max-width:none;width:100%;padding:0;margin:0;background:var(--paper);color:var(--plum);max-height:100dvh}
-#site-menu[open]{animation:arrive .22s var(--ease)}
+#site-menu[open]{animation:open-navigation .36s var(--ease)}
+@keyframes open-navigation{from{opacity:.6;clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 #site-menu::backdrop{background:#1f162468}
 .menu-head{justify-content:space-between}
 #site-menu nav{padding:10px var(--gutter) 36px}
@@ -109,7 +129,18 @@ button:disabled{cursor:default}
   .head-contact{font-size:13px;margin-right:8px}
 }
 @media(scripting:none){.site-header.overlay:not(.scrolled){color:var(--plum)}}
+/* Keep the masthead stationary as the printed pages turn. */
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:no-preference){
+  .site-header{view-transition-name:site-masthead}
+  ::view-transition-group(*){animation-duration:.28s;animation-timing-function:var(--ease)}
+  ::view-transition-old(root){animation:page-out .17s ease-out both}
+  ::view-transition-new(root){animation:page-in .32s var(--ease) both}
+  @keyframes page-in{from{transform:translateY(10px);opacity:0}}
+  @keyframes page-out{to{transform:translateY(-6px);opacity:0}}
+}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;animation-iteration-count:1!important}
 }

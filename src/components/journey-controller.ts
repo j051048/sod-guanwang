@@ -28,7 +28,7 @@ function initCellar(cellar:HTMLElement, fruitIndex:()=>number) {
 
   // Only a selected frame enters the DOM. Keep the previous frame while loading.
   near(cellar,()=>mountImage(frames[stage]));
-  wireKeys(buttons, index=>{
+  function selectStage(index:number) {
     if(index===stage) return;
     buttons[stage].setAttribute('aria-pressed','false');
     descriptions[stage].hidden=true;
@@ -36,7 +36,7 @@ function initCellar(cellar:HTMLElement, fruitIndex:()=>number) {
     buttons[index].setAttribute('aria-pressed','true');
     descriptions[index].hidden=false;
     buttons.forEach((button,i)=>button.dataset.passed=String(i<=index));
-    steps.style.setProperty('--progress',index*100/(buttons.length-1)+'%');
+    steps.style.setProperty('--progress',String(index/(buttons.length-1)));
     const image=mountImage(frames[index]);
     const reveal=()=>{
       if(index!==stage || visible===index || !image.naturalWidth) return;
@@ -45,6 +45,15 @@ function initCellar(cellar:HTMLElement, fruitIndex:()=>number) {
       visible=index;
     };
     void image.decode().then(reveal, reveal);
+  }
+  wireKeys(buttons,selectStage);
+  // The whole connecting line is a target, including the gaps between labels.
+  steps.addEventListener('click',event=>{
+    if(event.target!==steps) return;
+    const rail=steps.getBoundingClientRect();
+    const inset=buttons[0].getBoundingClientRect().width/2;
+    const ratio=(event.clientX-rail.left-inset)/(rail.width-2*inset);
+    selectStage(Math.round(Math.max(0,Math.min(1,ratio))*(buttons.length-1)));
   });
 
   let start=0, distance=1, from=0, last=-1;
@@ -69,6 +78,7 @@ export function initJourney(root: HTMLElement) {
   const buttons=[...deck.querySelectorAll<HTMLButtonElement>('[data-fruit]')];
   const [prev,next]=root.querySelectorAll<HTMLButtonElement>('[data-shift]');
   const count=root.querySelector<HTMLElement>('[data-count]')!;
+  const selection=root.querySelector<HTMLElement>('[data-selection]')!;
   const notes=root.querySelectorAll<HTMLElement>('[data-note]');
   const narrow=matchMedia('(max-width:760px)');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
@@ -92,6 +102,7 @@ export function initJourney(root: HTMLElement) {
     button.setAttribute('aria-pressed','true');
     notes[index].hidden=false;
     count.textContent=String(index+1);
+    selection.style.setProperty('--selected',String(index));
     prev.setAttribute('aria-disabled',String(index===0));
     next.setAttribute('aria-disabled',String(index===buttons.length-1));
     showFruit();

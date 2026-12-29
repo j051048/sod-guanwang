@@ -4,6 +4,8 @@ const wrap = (angle:number) => ((angle%360)+360)%360;
 export function mountBottle(root:HTMLElement){
   const canvas = root.querySelector('canvas')!;
   const poster = root.querySelector('img')!;
+  const ticks = root.querySelector<SVGSVGElement>('.ticks')!;
+  const readout = root.querySelector<HTMLElement>('[data-angle]')!;
   const dock = root.querySelector<HTMLElement>('.rotation')!;
   const prompt = dock.querySelector('span')!;
   const reset = dock.querySelector<HTMLButtonElement>('[data-rotate="0"]')!;
@@ -14,9 +16,13 @@ export function mountBottle(root:HTMLElement){
   const abort = new AbortController();
   const options = {signal:abort.signal};
   let scene:Awaited<ReturnType<typeof import('./bottleScene').bottleScene>> | undefined;
-  let frame = 0, angle = 0, target = 0;
-  let drag:{id:number; x:number; angle:number; degreesPerPixel:number}|undefined;
-  let intro = 0, previousTime=0, visible=false, started=false;
+  let frame = 0, angle = 0, displayed = 0;
+  let spin:{from:number; to:number; start:number; duration:number; flick:boolean}|undefined;
+  let drag:{
+    id:number; x:number; y:number; angle:number; degreesPerPixel:number;
+    lastX:number; time:number; speed:number; moved:boolean;
+  }|undefined;
+  let intro = 0, visible=false, started=false;
   const resize = new ResizeObserver(()=>{
     if(canvas.clientHeight && scene) {
       scene.size();
@@ -33,58 +39,114 @@ export function mountBottle(root:HTMLElement){
     resize.disconnect();
     inView.disconnect();
     abort.abort();
-    canvas.hidden = dock.hidden = true;
+    canvas.hidden = dock.hidden = readout.hidden = true;
+    ticks.style.transform = '';
     poster.hidden = false;
     scene?.dispose();
     scene = undefined;
   }
 
-  function tick(time:number){
-    frame=0;
-    if(!scene) return;
-    const elapsed=previousTime ? Math.min(60,time-previousTime) : 1000/60;
-    previousTime=time;
-    if(intro && !motion.matches) {
-      const p=Math.min(1,Math.max(0,(time-intro)/1640));
-      angle=-23*Math.sin(p*Math.PI)**2;
-      if(p===1) intro=0;
-    } else {
-      intro=0;
-      angle=motion.matches || drag || Math.abs(target-angle)<.15 ? target :
-        target+(angle-target)*Math.exp(-elapsed/66);
+  function indicate(){
+    ticks.style.transform='rotate('+angle+'deg)';
+    const degrees=wrap(Math.round(angle));
+    if(degrees!==displayed) {
+      displayed=degrees;
+      readout.textContent=String(degrees).padStart(3,'0')+'°';
     }
-    scene.paint(angle*radians);
-    if(intro || angle!==target) schedule();
-    else {
-      previousTime=0;
-      const degrees=wrap(Math.round(angle));
+    // Don't announce every intermediate frame of a keyboard turn.
+    if(!intro && !spin){
       canvas.setAttribute('aria-valuenow',String(degrees));
       canvas.setAttribute('aria-valuetext',degrees===0?'正面':degrees+' 度');
     }
-  }
-  function schedule(){ if(!frame && visible && !document.hidden) frame=requestAnimationFrame(tick); }
-  function turn(degrees:number){
-    intro=0;
-    target=degrees;
-    const offCenter=wrap(target)>1 && wrap(target)<359;
+    const offCenter=!intro && degrees!==0;
     if(prompt.hidden!==offCenter){
       prompt.hidden=offCenter;
       reset.hidden=!offCenter;
     }
+  }
+
+  function tick(time:number){
+    frame=0;
+    if(!scene) return;
+    if(intro) {
+      const p=motion.matches ? 1 : Math.min(1,Math.max(0,(time-intro)/1640));
+      angle=p===1 ? 0 : -23*Math.sin(p*Math.PI)**2;
+      if(p===1) intro=0;
+    } else if(spin){
+      const p=motion.matches ? 1 : Math.min(1,Math.max(0,(time-spin.start)/spin.duration));
+      angle=spin.to+(spin.from-spin.to)*(1-p)**3;
+      if(p===1) spin=undefined;
+    }
+    scene.paint(angle*radians);
+    indicate();
+    if(intro || spin) schedule();
+  }
+  function schedule(){ if(!frame && visible && !document.hidden) frame=requestAnimationFrame(tick); }
+  function turn(to:number,duration=310,flick=false){
+    intro=0;
+    drag=undefined;
+    spin={from:angle,to,start:performance.now(),duration,flick};
     schedule();
   }
   function step(direction:number){
+    // Repeated key presses queue exact steps. Interrupt a free spin at the visible angle.
+    const at=intro ? 0 : spin && !spin.flick ? spin.to : angle;
     if(!direction) {
       const fromReset=document.activeElement===reset;
-      turn(Math.round(target/360)*360);
+      turn(Math.round(angle/360)*360,380);
       if(fromReset) canvas.focus({preventScroll:true});
-    } else turn(target+direction*45);
+    } else turn(at+direction*45);
+  }
+
+  function grab(event:PointerEvent){
+    if(event.button!==0 || !event.isPrimary || drag) return;
+    canvas.setPointerCapture(event.pointerId);
+    spin=undefined;
+    intro=0;
+    // The label projects to a radius of 15.7% of the canvas height. One CSS
+    // pixel under the finger moves the front of the label by one CSS pixel.
+    const degreesPerPixel=1/(.157*canvas.clientHeight*radians);
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle,degreesPerPixel,
+      lastX:event.clientX,time:event.timeStamp,speed:0,moved:false};
+    schedule();
+  }
+  function move(event:PointerEvent){
+    if(!drag || event.pointerId!==drag.id || event.clientX===drag.lastX) return;
+    const dx=event.clientX-drag.x;
+    if(!drag.moved && event.pointerType==='touch' &&
+      Math.abs(dx)<Math.max(5,Math.abs(event.clientY-drag.y))) return;
+    // Filter only the release velocity. The angle itself is never interpolated during a drag.
+    const elapsed=Math.max(1,event.timeStamp-drag.time);
+    const speed=(event.clientX-drag.lastX)/elapsed;
+    const weight=1-Math.exp(-elapsed/30);
+    if(speed*drag.speed<0) drag.speed=0;
+    drag.speed+=weight*(speed-drag.speed);
+    drag.lastX=event.clientX;
+    drag.time=event.timeStamp;
+    drag.moved=true;
+    angle=drag.angle+dx*drag.degreesPerPixel;
+    schedule();
+  }
+  function release(event:PointerEvent){
+    if(!drag || event.pointerId!==drag.id) return;
+    if(event.type==='pointerup') move(event);
+    const {speed,time,degreesPerPixel}=drag;
+    drag=undefined;
+    if(event.type!=='pointerup' || motion.matches) return;
+    const velocity=speed*Math.max(0,1-(event.timeStamp-time)/80);
+    if(Math.abs(velocity)<.23) return;
+    // The cubic's initial derivative is 3. Match the release speed and cap travel
+    // below a quarter turn even for a very fast flick on a short screen.
+    const duration=Math.min(340,110+Math.abs(velocity)*160);
+    const distance=velocity*degreesPerPixel*duration/3;
+    turn(angle+Math.max(-72,Math.min(72,distance)),duration,true);
   }
 
   function sync(){
     if(document.hidden || !visible){
       cancelAnimationFrame(frame);
-      previousTime=frame=0;
+      frame=0;
+      drag=undefined;
     } else if(scene) schedule();
     else if(!started){
       started=true;
@@ -107,34 +169,31 @@ export function mountBottle(root:HTMLElement){
     if(!ctx) return fallback();
     const {bottleScene}=await import('./bottleScene');
     if(abort.signal.aborted) return;
+    // Size the surface without exposing a slider before its handlers are ready.
+    canvas.style.visibility='hidden';
     canvas.hidden=false;
     const model=await bottleScene(canvas,ctx);
     if(abort.signal.aborted) { model.dispose(); return; }
     scene=model;
     scene.paint(0);
+    canvas.style.visibility='';
     poster.hidden=true;
-    dock.hidden=false;
+    dock.hidden=readout.hidden=false;
     if(!motion.matches && matchMedia('(hover:hover)').matches) {
       intro=performance.now();schedule();
     }
     resize.observe(canvas);
-    canvas.addEventListener('pointerdown',event=>{
-      if(event.button!==0 || !event.isPrimary) return;
-      canvas.setPointerCapture(event.pointerId);
-      turn(angle);
-      drag={id:event.pointerId,x:event.clientX,angle,degreesPerPixel:216/canvas.clientWidth};
-    },options);
-    canvas.addEventListener('pointermove',event=>{
-      if(!drag || event.pointerId!==drag.id) return;
-      turn(drag.angle+(event.clientX-drag.x)*drag.degreesPerPixel);
-    },options);
-    canvas.addEventListener('lostpointercapture',()=>{drag=undefined;},options);
+    canvas.addEventListener('pointerdown',grab,options);
+    canvas.addEventListener('pointermove',move,options);
+    canvas.addEventListener('pointerup',release,options);
+    canvas.addEventListener('pointercancel',release,options);
+    canvas.addEventListener('lostpointercapture',release,options);
     canvas.addEventListener('keydown',event=>{
       switch(event.key) {
         case 'ArrowLeft': case 'ArrowDown': step(-1); break;
         case 'ArrowRight': case 'ArrowUp': step(1); break;
         case 'Home': case '0': step(0); break;
-        case 'End': turn(Math.round((target-359)/360)*360+359); break;
+        case 'End': turn(Math.round((angle-359)/360)*360+359); break;
         default: return;
       }
       event.preventDefault();

@@ -86,6 +86,7 @@ const history = [
         <p class="label">企业沿革 <span lang="en">III　Milestones</span></p>
         <h2 id="history-heading">在台江的这些年</h2>
         <div class="archive" aria-live="polite">
+          <span class="print-year" aria-hidden="true" data-print-year>{history[0].year}</span>
           {history.map((item,i)=><figure hidden={i!==0} data-image={item.image}>
             {item.document ?
               <a href={item.href} class="evidence"><Certificate src={'/documents/'+item.image+'.webp'} alt={'查阅原图 · '+item.caption} loading="lazy"/></a>
@@ -130,15 +131,22 @@ const history = [
 
 <script>
   import {mountImage, near} from '../components/journey-viewport';
+  import {rollingIndex} from '../components/rolling-index';
   const visit = document.querySelector<HTMLElement>('.visit')!;
   near(visit,()=>mountImage(visit));
   const entries = [...document.querySelectorAll<HTMLDetailsElement>('.timeline details')];
   const prints = [...document.querySelectorAll<HTMLElement>('.archive figure')];
   const timeline = document.querySelector<HTMLElement>('#history')!;
-  near(timeline,()=>timeline.dataset.near='');
+  const yearLabel=timeline.querySelector<HTMLElement>('[data-print-year]')!;
+  const year=rollingIndex(yearLabel,Number(yearLabel.textContent),4);
+  near(timeline,()=>{
+    timeline.dataset.near='';
+    year.enable();
+  });
   function syncArchive(){
     const index = entries.findIndex(entry=>entry.open);
     if(index<0) return;
+    year.update(Number(entries[index].id.slice(5)));
     prints.forEach((photo,i)=>photo.hidden=i!==index);
   }
   // Preserve the open year on a return trip from the evidence viewer.
@@ -238,7 +246,10 @@ const history = [
   .manuscript figcaption { margin-top:12px; font-size:clamp(12px,1vw,17px) }
   .history{align-items:start;grid-template-columns:1fr 1.21fr}
   .side{position:sticky;top:calc(var(--header) + 48px)}
-  .archive{margin-top:clamp(32px,3vw,62px)}
+  .archive{margin-top:clamp(32px,3vw,62px);position:relative}
+  .print-year{position:absolute;bottom:0;left:0;display:flex;align-items:center;justify-content:space-between;color:#966832;font:400 clamp(22px,1.88vw,33px)/1 var(--roman);font-variant-numeric:tabular-nums}
+  .print-year::after{content:'';width:clamp(22px,2vw,42px);height:1px;margin-left:14px;background:#b8925b}
+  .archive figcaption{padding-left:clamp(102px,8.2vw,156px);display:flex;align-items:center;min-height:clamp(22px,1.88vw,33px)}
   .archive figure:not([hidden]){animation:reprint .55s var(--ease)}
   @keyframes reprint{from{opacity:.4;transform:translateY(8px)}}
   .archive figure:not([hidden])>img{animation:printSheet .58s var(--ease)}
@@ -262,6 +273,12 @@ const history = [
   .plus::after{transform:rotate(90deg)}
   details[open] .plus::after{transform:rotate(0)}
   .event{padding:0 6% 2em calc(23% + 10px)}
+  @media(prefers-reduced-motion:no-preference){
+    details[open] .event{animation:raise-entry .36s var(--ease)}
+    details[open] summary{animation:ink-line .5s var(--ease)}
+    @keyframes raise-entry{from{opacity:.2;translate:0 -7px}}
+    @keyframes ink-line{from{color:#95682f}}
+  }
   .event p{margin:0;font-size:clamp(16px,1.15vw,20px)}
   .event a{margin-top:14px}
   .mobile-archive{display:none}

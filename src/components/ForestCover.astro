@@ -43,6 +43,7 @@ const scenes = [
       </div>
     )}
   </div>
+  <div class="loupe" data-loupe hidden aria-hidden="true"><canvas width="360" height="360"></canvas><i></i></div>
   <div class="controls">
     <div class="pager" role="group" aria-label="切换首页场景">
       <button aria-label="上一个场景" data-direction="-1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M25 9H2m8-8L2 9l8 8"/></svg></button>
@@ -50,75 +51,24 @@ const scenes = [
       <div class="counter" aria-hidden="true"><span>01</span><i></i>03</div>
     </div>
     <a class="down" href="#orchard">从刺梨开始<svg viewBox="0 0 17 25" width="16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M8.5 1v22M1 16l7.5 7.5L16 16"/></svg></a>
-    <span class="legend">{scenes.map(({caption},i)=><span hidden={i!==0}>{caption}</span>)}</span>
+    <div class="legend">
+      <span class="caption">{scenes.map(({caption},i)=><span hidden={i!==0}>{caption}</span>)}</span>
+      <button type="button" class="inspect" data-magnify aria-pressed="false" aria-label="放大画面细节" title="放大镜 · 拖动或用方向键移动">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5M7 10.5h7"/><path class="plus" d="M10.5 7v7"/>
+        </svg>
+      </button>
+    </div>
   </div>
 </section>
 <script>
+  import { coverGestures } from './cover-gestures';
   const root=document.querySelector<HTMLElement>('[data-cover]')!;
-  const scenes=[...root.querySelectorAll<HTMLElement>('.scene')];
-  const text=[...root.querySelectorAll<HTMLElement>('.scene-copy')];
-  const labels=[...root.querySelectorAll<HTMLElement>('.legend span')];
-  const count=root.querySelector<HTMLElement>('.counter span')!;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  let current=0,requested=0;
   const scenery=root.querySelector<HTMLElement>('.landscape')!;
   const title=root.querySelector<HTMLElement>('.cover-body')!;
-  const indexOf=(delta:number)=>(requested+delta+scenes.length)%scenes.length;
-  function prepare(n:number) {
-    const target=scenes[n];
-    const template=target.querySelector('template');
-    if(template) template.replaceWith(template.content);
-    return target.querySelector('img')!;
-  }
-  let reveal:Animation|undefined;
-  async function show(delta:number){
-    requested=indexOf(delta);
-    const target=requested;
-    if(target===current){root.removeAttribute('aria-busy');return}
-    const to=scenes[target], image=prepare(target);
-    root.setAttribute('aria-busy','true');
-    await image.decode().catch(()=>{});
-    if(requested!==target) return;
-    root.removeAttribute('aria-busy');
-    if(current===target||!image.naturalWidth){requested=current;return}
-    reveal?.cancel();
-    const previous=current;
-    const refocus=text[previous].contains(document.activeElement);
-    current=target;
-    root.style.setProperty('--page',String(current));
-    count.textContent='0'+(current+1);
-    scenes.forEach((scene,i)=>{
-      scene.style.zIndex=i===current?'2':i===previous?'1':'0';
-      scene.classList.toggle('front',i===current||i===previous);
-      scene.setAttribute('aria-hidden',String(i!==current));
-      text[i].hidden=labels[i].hidden=i!==current;
-    });
-    if(refocus) text[current].querySelector('a')?.focus({preventScroll:true});
-    const finish=()=>scenes[previous].classList.remove('front');
-    if(reduced.matches) return finish();
-    const origin=delta>0?'71% 54%':'28% 51%';
-    reveal=to.animate({clipPath:['circle(0% at '+origin+')','circle(110% at '+origin+')']},
-      {duration:720,easing:'cubic-bezier(.55,.06,.18,1)'});
-    reveal.onfinish=finish;
-  }
-  root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>{
-    const delta=Number(button.dataset.direction);
-    button.onclick=()=>show(delta);
-    button.addEventListener('pointerenter',()=>prepare(indexOf(delta)),{passive:true});
-    button.addEventListener('focus',()=>prepare(indexOf(delta)));
-  });
-  root.addEventListener('keydown',e=>{
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(e.key==='ArrowRight'?1:-1)}
-  });
-  let start:{x:number;y:number}|undefined;
-  root.addEventListener('touchstart',e=>{start=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:undefined},{passive:true});
-  root.addEventListener('touchend',e=>{
-    if(!start)return;
-    const x=e.changedTouches[0].clientX-start.x,y=e.changedTouches[0].clientY-start.y;
-    if(Math.abs(x)>55 && Math.abs(x)>Math.abs(y)*1.5) show(x>0?-1:1);
-    start=undefined;
-  });
-  // Use compositor transforms only. Layout is measured on resize, never in a scroll frame.
+  coverGestures(root,reduced);
+  // Measure layout on resize only. Keep scroll transforms independent from panning.
   const header=document.querySelector('body>header')!;
   let distance=0,last=-1,frame=0;
   function paint(){
@@ -184,16 +134,45 @@ const scenes = [
   .controls,.pager,.counter,.down{display:flex;align-items:center}
   .controls{position:absolute;bottom:clamp(24px,5.1svh,68px);inset-inline:var(--inset);justify-content:space-between}
   .pager{gap:12px}
-  .pager button{border:1px solid #fff9e880;border-radius:50%;width:clamp(46px,3.35vw,64px);aspect-ratio:1;display:grid;place-items:center;transition:color .3s,background .3s}
-  .pager button:hover{color:#281c22;background:#fffaee}
+  .pager button,.inspect{
+    display:grid;place-items:center;flex:none;border-radius:50%;width:clamp(48px,3.62vw,64px);aspect-ratio:1;
+    background:linear-gradient(145deg,#fffce621,#fff9d305 45%,#1411080c),#07151135;
+    color:var(--paper);border:1px solid #ffedbb76;backdrop-filter:blur(8px) saturate(1.22);
+    box-shadow:inset 0 1px 1px #fff9dc4a,inset 0 -1px 3px #ffeec318,0 5px 20px #0519131f;
+    transition:color .28s,background-color .28s,box-shadow .32s,scale .32s var(--ease)
+  }
+  .pager svg,.inspect svg{transition:translate .4s var(--ease)}
+  .inspect{width:44px}
+  .inspect[aria-pressed=true]{color:#301d1e;background-color:#f3d69d}
+  .inspect[aria-pressed=true] .plus{display:none}
+  .pager button:active,.inspect:active{scale:.91}
+  @media(hover:hover){
+    .pager button:hover,.inspect:hover{background-color:#fff3d6;color:#24182a;box-shadow:inset 0 0 0 1px #fffaf1,0 0 22px #ebbd732f}
+    .cover{cursor:grab}
+    .cover[data-sliding]{cursor:grabbing}
+    .cover[data-magnified]{cursor:zoom-in}
+  }
+  .cover[data-sliding] .counter i::before{transition:none}
+  .cover-body{user-select:none}
+  .cover-body a,.controls a{cursor:pointer}
+  .controls{z-index:4}
+  .loupe{position:absolute;left:0;top:0;z-index:3;width:clamp(198px,22vw,388px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:move;user-select:none;
+    box-shadow:0 12px 44px #0b09094f,0 0 0 1px #f5d59c,0 0 0 5px #1016135c,0 0 0 6px #f3cb866c}
+  .loupe canvas,.loupe::after,.loupe i{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+  .loupe canvas{display:block;background:#142b22}
+  .loupe::after{content:'';box-shadow:inset 0 2px 9px #fffde685,inset 0 -4px 12px #160b0e88;
+    background:radial-gradient(ellipse at 26% 4%,#fffced38,transparent 39%)}
+  .loupe i{background:repeating-conic-gradient(#ffe7ad99 0 .42deg,transparent .55deg 6deg);mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 calc(100% - 7px),#000 calc(100% - 3px),transparent calc(100% - 2px))}
+  @media(scripting:none){.pager,.inspect{display:none}}
   .counter{gap:1em;margin-left:1.15em;font:400 clamp(15px,1.15vw,22px)/1 var(--roman);font-variant-numeric:tabular-nums;color:#ffffffac}
-  .counter span{color:var(--paper)}
+  .counter span{color:var(--paper);display:inline-grid;place-items:center;min-width:2ch}
   .counter i{height:1px;background:#ffffff59;width:clamp(62px,6.65vw,125px);position:relative}
-  .counter i::before{content:'';height:2px;position:absolute;top:-.5px;left:0;width:33.33%;transform:translateX(calc(var(--page) * 100%));background:#f3d296;transition:transform .65s var(--ease)}
+  .counter i::before{content:'';height:2px;position:absolute;top:-.5px;left:0;width:33.33%;transform:translateX(calc((var(--page) + var(--pull,0)) * 100%));background:#f3d296;transition:transform .55s var(--ease)}
   .down{position:absolute;left:50%;translate:-50% 0;min-height:44px;font-size:14px;gap:14px;letter-spacing:.18em}
   .down svg{animation:beckon 2.8s ease-in-out infinite}
   @keyframes beckon{50%{transform:translateY(5px)}}
-  .legend{font-size:clamp(12px,.84vw,15px);letter-spacing:.08em;color:#fffaedce;text-shadow:0 1px 4px #120e0d}
+  .legend{display:flex;align-items:center;gap:15px;font-size:clamp(12px,.84vw,15px);letter-spacing:.08em;color:#fffaedce;text-shadow:0 1px 4px #120e0d}
+  .inspect[hidden]{display:none}
   @media(prefers-reduced-motion:no-preference){
     .scene-copy .mask span{animation:typeset .78s var(--ease) backwards}
     .scene-copy .mask+.mask span{animation-delay:.09s}
@@ -233,7 +212,10 @@ const scenes = [
     .description{font-size:clamp(15px,2.5vw,20px);max-width:14em}
     .explore{padding:.95em 1.15em;font-size:15px;gap:1em}
     .explore svg{width:21px}
-    .legend{position:absolute;bottom:calc(100% + 14px);right:0;font-size:11px}
+    .legend{position:absolute;bottom:calc(100% + 14px);right:0;font-size:11px;gap:8px}
+    .inspect{width:40px}
+    .inspect svg{width:19px}
+    .loupe{width:clamp(140px,43vw,284px)}
     .down{position:static;translate:none;font-size:13px;gap:9px}
     .pager{gap:8px}
     .pager button{width:44px}

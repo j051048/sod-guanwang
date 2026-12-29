@@ -52,11 +52,6 @@ const questions = [
           </div>
         </div>
         <div class="studio">
-          <svg class="dial" viewBox="0 0 460 460" aria-hidden="true" fill="none" stroke="currentColor">
-            <circle cx="230" cy="230" r="208" stroke-width=".6"/>
-            <circle cx="230" cy="230" r="222" pathLength="180" stroke-dasharray=".15 .85" stroke-width="5"/>
-            <path d="m22 222 7 8-7 8-7-8Zm416 0 7 8-7 8-7-8Z" fill="currentColor"/>
-          </svg>
           <BottleStudy />
         </div>
       </div>
@@ -167,8 +162,6 @@ const questions = [
   .actions svg{transition:transform .35s var(--ease)}
   .actions a:hover svg{transform:translate(3px,-3px)}
   .studio{position:relative;height:min(80svh,900px);min-height:535px;margin-right:1.8vw;color:#351633}
-  .dial{position:absolute;top:45%;left:50%;translate:-50% -50%;width:min(40vw,69svh,720px);color:#aa723f;opacity:.58;pointer-events:none;animation:bloom .92s var(--ease) backwards}
-  @keyframes bloom{from{scale:.83;opacity:0}}
   .guide{position:absolute;bottom:8%;left:max(7.6vw,calc((100vw - 1820px)/2 + var(--gutter) + 2.3vw));display:flex;align-items:center;gap:14px;font-size:15px;letter-spacing:.13em}
   .guide span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #48205270;border-radius:50%;transition:transform .4s var(--ease)}
   .guide:hover span{transform:translateY(5px)}
@@ -261,7 +254,7 @@ const questions = [
   .answers .text-link{margin-top:1.15em}
   @media(max-width:1050px){
     .actions{gap:18px}.actions .cta{gap:1em;font-size:16px;padding-inline:22px}.actions .text-link{font-size:15px;gap:8px}
-    .foreword{padding-left:0}.guide{left:var(--gutter)}.studio{margin:0;max-height:72vw}.summary{font-size:16px}.dial{width:43vw}
+    .foreword{padding-left:0}.guide{left:var(--gutter)}.studio{margin:0;max-height:72vw}.summary{font-size:16px}
     .folio{padding-inline:var(--gutter)}.folio header,.folio fieldset{width:46%}.folio figure{width:43%}label{gap:12px}
   }
   @media(max-width:780px){
@@ -276,7 +269,6 @@ const questions = [
     .actions{margin-top:20px;gap:25px}.actions .cta{font-size:15px;padding:12px 18px;min-height:46px}.actions .text-link{font-size:14px}
     .intro::before{background-image:image-set(url('/media/etching-sm.avif') type('image/avif'),url('/images/etching.webp') type('image/webp'));background-position:72% 100%;background-size:145% 80%;mask-image:linear-gradient(transparent 20%,black 50%,black 78%,#0004 96%)}
     .studio{height:clamp(348px,calc(100svh - 395px),610px);min-height:0;max-height:none}
-    .dial{width:min(80vw,calc(100svh - 436px),505px);min-width:min(74vw,335px);top:43%}
     .guide{display:none}
     .folio{padding-block:55px}
     .folio header,.folio fieldset{width:100%}
