@@ -72,6 +72,7 @@ npm.cmd run test:e2e
 - 本次新增的照片和题字局部已包含在源码中。在原始资料目录结构下，可另用 `node scripts/archive-media.mjs` 从原始品牌演示文稿提取相关媒体，需 Python 3 解包和 Sharp 转码。确认原始课件版本、媒体编号和用途后再执行。企业照片用于本地审阅，上线前请核对活动照片、人物肖像和手稿的公开授权。
 - [品质档案](src/components/QualityArchive.tsx) 与 [咨询表单](src/components/ContactForm.tsx) 使用 [affectUI Clean](https://github.com/flohoeller/affectui) 的分段选择、对话框、文本框和按钮。源文件位于 [组件目录](src/components/ui)，保留 [许可](licenses/affectui.txt)。结构、色彩与字体分别在 [页面模板](src/layouts/Layout.astro) 和 [全局样式](src/styles/global.css) 中维护。
 - [原件查看器](src/components/DocumentReader.tsx) 使用 react-zoom-pan-pinch 和按需加载的 PDF.js。支持双指、滚轮、双击和拖动，键盘可用 +、-、0 缩放或复位，左右方向键翻页，Esc 关闭。PDF 从同域完整文件载入，只在当前页面内存中缓存渲染结果。关闭脚本可直接打开原图及 PDF。
+- 品质档案、放大窗口和企业沿革共用[证照展示组件](src/components/Certificate.tsx)。更换扫描件后，按原图像素重新测量印刷边框，在 `scans` 中更新尺寸和四边留白。核对印章、二维码、落款及边框外的监制文字，并在手机和桌面查看实际效果。「打开原图」保留完整扫描件。
 - 原件来自品牌课件《圣果酶SOD·原液源自苗疆的膳食密码AAA - 副本》第 31 页嵌入的图像与原始检测报告 HC20240614396A。仅在原始工作区需要重新提取时执行 `python scripts/documents.py` 和 `node scripts/document-previews.mjs`。部署时直接使用随附文件。标准编号仅见《圣果酶原液生产工艺全解析》第 4 页，未收录标准全文。
 - 首页横竖版山野图、刺梨特写、坛口意象和产品页版画由 AI 辅助制作，对应 `public/images` 下的 `forest-bottle*`、`golden-rose`、`amber-jar` 和 `etching`。这些画面仅作创意展示。图鉴、企业影集、工艺实景和证照材料来自原始资料。部分工艺图片展示相关车间环境。
 - 企业主体为贵州圣心生物技术有限公司。页面、网站图标和瓶身均使用企业指定的绿色[圣果酶商标](public/images/shengguomei.webp)。影集首图使用品牌课件第 27 页的生产基地设备照片。重新导出原始资料时，媒体脚本不会用旧标识覆盖商标，也不会重新引入已撤下的合影。

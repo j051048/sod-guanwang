@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { TransformWrapper, TransformComponent, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
 import 'react-zoom-pan-pinch/dist/styles.css';
+import Certificate from './Certificate';
 import s from './DocumentReader.module.css';
 
 export const reportUrl = '/documents/HC20240614396A.pdf';
@@ -62,7 +63,7 @@ export function ReportPage({ page = 1, preview = false }: { page?: number; previ
   }, [page, preview]);
 
   return src && !failed
-    ? <img src={src} draggable={false} alt={'检测报告第 ' + page + ' 页'} onError={() => setFailed(true)} />
+    ? <img className={s.report} src={src} draggable={false} alt={'检测报告第 ' + page + ' 页'} onError={() => setFailed(true)} />
     : <span role="status" className={s.message}>
       {!failed ? '正在载入检测报告…' : preview ? '请查看完整 PDF' : '无法预览，请打开完整 PDF'}
     </span>;
@@ -137,7 +138,7 @@ export function DocumentReader({ src, title, onClose }: Props) {
         <TransformComponent wrapperStyle={{width:'100%',height:'100%'}}
           contentStyle={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'}}>
           {pdf ? <ReportPage page={page} /> : failed ? <p>无法预览，请打开原图。</p> :
-            <img src={src} draggable={false} alt={title + '原图'} onError={() => setFailed(true)} />}
+            <Certificate src={src} alt={title + '原图'} onError={() => setFailed(true)} />}
         </TransformComponent>
       </TransformWrapper>
     </div>

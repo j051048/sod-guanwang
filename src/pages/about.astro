@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import MountainLines from '../components/MountainLines.astro';
 import CompanyAlbum from '../components/CompanyAlbum.astro';
+import Certificate from '../components/Certificate';
 
 const history = [
   { year:'2011', title:'走进贵州台江', image:'harvest', caption:'山地采摘现场',
@@ -82,7 +83,7 @@ const history = [
         <div class="archive" aria-live="polite">
           {history.map((item,i)=><figure hidden={i!==0} data-image={item.image}>
             {item.document ?
-              <a href={item.href} class="evidence"><img src={'/documents/'+item.image+'.webp'} alt={'查阅原图 · '+item.caption} loading="lazy"/></a>
+              <a href={item.href} class="evidence"><Certificate src={'/documents/'+item.image+'.webp'} alt={'查阅原图 · '+item.caption} loading="lazy"/></a>
               : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy"/>}
             <figcaption>{item.caption}</figcaption>
           </figure>)}
@@ -99,7 +100,9 @@ const history = [
               <p>{item.copy}</p>
               {item.href && <a class="text-link" href={item.href}>{item.link}</a>}
               <figure class="mobile-archive" data-image={item.image}>
-                <img class:list={{certificate:item.document}} src={(item.document?'/documents/':'/images/')+item.image+'.webp'} alt={item.caption} loading="lazy"/>
+                {item.document ?
+                  <div class="evidence"><Certificate src={'/documents/'+item.image+'.webp'} alt={item.caption} loading="lazy"/></div>
+                  : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy"/>}
                 <figcaption>{item.caption}</figcaption>
               </figure>
             </div>
@@ -227,12 +230,11 @@ const history = [
   .archive{margin-top:clamp(32px,3vw,62px)}
   .archive figure:not([hidden]){animation:reprint .55s var(--ease)}
   @keyframes reprint{from{opacity:.4;transform:translateY(8px)}}
-  .archive figure:not([hidden]) img{animation:printSheet .58s var(--ease)}
+  .archive figure:not([hidden])>img{animation:printSheet .58s var(--ease)}
   @keyframes printSheet{from{clip-path:inset(0 6% 5% 0)}to{clip-path:inset(0)}}
-  [data-image] img{aspect-ratio:1.48;object-fit:cover;width:100%;background:#e8e0d7}
-  .evidence { display:block; background:var(--plum); overflow:hidden }
-  .evidence img,[data-image] .certificate{object-fit:contain;padding:4%;background:var(--plum);transition:transform .6s var(--ease)}
-  .evidence:hover img{transform:scale(1.035)}
+  [data-image]>img{aspect-ratio:1.48;object-fit:cover;width:100%;background:#e8e0d7}
+  .evidence { display:block; width:100%; aspect-ratio:1.48; padding:4%; background:var(--plum); overflow:hidden }
+  a.evidence:hover :global([data-paper]){transform:scale(1.035)}
   [data-image=forum] img,[data-image=plaque] img{object-fit:contain;background:#2c2228}
   details{border-top:1px solid #cfc5be}
   details:last-child{border-bottom:1px solid #cfc5be}
@@ -309,7 +311,7 @@ const history = [
     .plus { width:17px; height:17px }
     .event { padding:0 0 1.35em }
     .mobile-archive { display:block; margin-top:18px }
-    .mobile-archive img { aspect-ratio:1.58 }
+    .mobile-archive>img,.mobile-archive .evidence { aspect-ratio:1.58 }
     .visit .wrap { padding-block:70px }
     .visit p { line-height:1.9; margin-top:.9em }
   }

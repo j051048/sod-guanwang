@@ -77,7 +77,7 @@
   grid-template-rows: minmax(0,1fr);
   animation: turn .62s var(--ease);
 }
-.sheet img {
+.sheet > img {
   display: block;
   max-width: 100%;
   max-height: 100%;
@@ -107,7 +107,7 @@
 }
 @media (hover:hover) {
   .preview:hover .maximize { background: #f5ddb4; color: var(--plum); }
-  .preview:hover .sheet img { transform: scale(1.025); }
+  .preview:hover .sheet > img, .preview:hover [data-paper] { transform: scale(1.025); }
 }
 @keyframes arrive { from { opacity: .3; transform: translateY(8px) } }
 @keyframes turn { from { opacity:.2; transform: translateY(15px) scale(.975) } }

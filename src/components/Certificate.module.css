@@ -1,0 +1,39 @@
+.fit {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  container-type: size;
+}
+.paper {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transition: transform .6s var(--ease);
+}
+.paper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* The same normalized window fits the WebP thumbnail and the full PNG.
+   Older browsers still show the entire scan. */
+@supports (width: 1cqh) {
+  .paper {
+    width: min(100%, 100cqh * var(--ratio));
+    aspect-ratio: var(--ratio);
+    height: auto;
+    box-shadow: 0 22px 46px -12px #160b1d90, 0 3px 6px #1a0d2259;
+  }
+  .paper img {
+    position: absolute;
+    top: var(--scan-y);
+    left: var(--scan-x);
+    max-width: none;
+    width: var(--scan-width);
+    height: auto;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SegmentedControl } from './ui/segmented-control-clean';
 import { DocumentReader, Icon, ReportPage, reportUrl } from './DocumentReader';
+import Certificate from './Certificate';
 import s from './QualityArchive.module.css';
 
 const company = '贵州圣心生物技术有限公司';
@@ -116,7 +117,7 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
         aria-label={'放大查看' + active.title} aria-haspopup="dialog" type="button">
         <span className={s.sheet} key={selected}>
           {selected === 'report' ? <ReportPage preview /> :
-            <img alt={active.caption} src={active.file.replace('.png','.webp')}/>}
+            <Certificate alt={active.caption} src={active.file.replace('.png','.webp')}/>}
         </span>
         <span className={s.caption}>{active.caption}<span className={s.maximize}><Icon name="expand" /></span></span>
       </button> : <figure className={s.reference}>

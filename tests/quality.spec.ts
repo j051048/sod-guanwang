@@ -1,5 +1,45 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
+
+// Measure the printed gold rules in the rendered page. Centering the scan's
+// bounding box alone would miss the uneven scanner margins.
+async function expectBalancedFrame(paper: Locator) {
+  await expect(paper).toBeVisible();
+  await paper.locator('img').evaluate(img => (img as HTMLImageElement).decode());
+  const screenshot = await paper.screenshot({animations:'disabled'});
+  const {data,info:{width:w,height:h}} = await sharp(screenshot).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  const cols = new Int32Array(w), rows = new Int32Array(h);
+  for (let i=0; i<w*h; i++) {
+    const r=data[i*3], g=data[i*3+1], b=data[i*3+2];
+    if (r>120 && g>75 && b<200 && r-b>38) {
+      cols[i%w]++;
+      rows[Math.floor(i/w)]++;
+    }
+  }
+  const margins = [
+    cols.findIndex(n=>n>h*.42), rows.findIndex(n=>n>w*.42),
+    cols.reverse().findIndex(n=>n>h*.42), rows.reverse().findIndex(n=>n>w*.42),
+  ];
+  expect(Math.min(...margins)).toBeGreaterThan(0);
+  expect(Math.max(...margins)-Math.min(...margins)).toBeLessThanOrEqual(2);
+}
+
+for (const [width,height] of [[2236,1243],[390,844]]) {
+  test('作品登记证书在档案、放大窗口和企业沿革中四边均衡 '+width, async ({page})=>{
+    await page.setViewportSize({width,height});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto('/quality?tab=artwork');
+    const paper=page.locator('[data-certificate=artwork] [data-paper]:visible');
+    await expectBalancedFrame(page.locator('main').locator(paper));
+    await page.getByRole('button',{name:'放大查看作品登记证书'}).click();
+    await expectBalancedFrame(page.getByRole('dialog').locator(paper));
+    await page.keyboard.press('Escape');
+    await page.goto('/about');
+    await page.locator('#year-2022 summary').click();
+    await expectBalancedFrame(paper);
+  });
+}
 
 test('证照详情与公开文件对应，原图可缩放、复位、关闭，并归还焦点', async ({page}) => {
   await page.goto('/quality');
