@@ -106,6 +106,41 @@ test('关闭 JavaScript 时仍能浏览产品、常见问题和企业时间线',
   await page.close();
 });
 
+test('全站展示指定圣果酶商标，停止提供原有标识和已撤下的合影', async ({page,request})=>{
+  for (const route of routes) {
+    await page.goto(route);
+    const marks=page.locator('.brand img');
+    await expect(marks).toHaveCount(3);
+    for (const mark of await marks.all()) {
+      await expect(mark).toHaveAttribute('src','/images/shengguomei.webp');
+      await expect(mark).toHaveAttribute('alt','圣果酶');
+    }
+    const org=JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!);
+    expect(org.brand.name).toBe('圣果酶');
+    expect(org.name).toBe('贵州圣心生物技术有限公司');
+  }
+  for (const file of ['exchange','logo','logo-inverse']) {
+    expect((await request.get('/images/'+file+'.webp')).status()).toBe(404);
+  }
+});
+
+test('页脚、企业信息和商务与售后拨号使用一致的联系电话', async ({page}) => {
+  const business = process.env.PUBLIC_BUSINESS_PHONE?.replace(/[\s()-]/g,'') || '15508556731';
+  const support = process.env.PUBLIC_SUPPORT_PHONE?.replace(/[\s()-]/g,'') || business;
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/contact?intent=support');
+  const organization = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!);
+  expect(organization.telephone).toBe(business);
+  await expect(page.locator('footer a[href="tel:'+business+'"]')).toHaveText('咨询 '+business);
+  await expect(page.locator('address a[href^="tel:"]')).toHaveCount(support === business ? 1 : 2);
+  const dial = page.locator('form a[href^="tel:"]');
+  await expect(dial).toHaveText('售后服务 '+support);
+  await expect(dial).toHaveAttribute('href','tel:'+support);
+  await page.locator('#intent').selectOption('channel');
+  await expect(dial).toHaveText('商务咨询 '+business);
+  await expect(dial).toHaveAttribute('href','tel:'+business);
+});
+
 test('从品质档案发起本地咨询，确认隐私说明、回执和重复提交保护', async ({ page,request,baseURL }) => {
   const mode = await (await request.get('/api/inquiries')).json();
   expect(mode).toEqual({enabled:true, mode:'local'});

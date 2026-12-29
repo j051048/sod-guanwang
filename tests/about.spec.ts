@@ -31,6 +31,13 @@ for(const width of [390,1440]){
     const frames=film.locator('figure');
     const visible=width>760?2:1;
     await expect(frames).toHaveCount(5);
+    await expect(frames.first().locator('img')).toHaveAttribute('src','/images/conveyor.webp');
+    await frames.first().getByRole('button',{name:'放大查看走进台江生产基地'}).click();
+    const dialog=page.getByRole('dialog');
+    await expect(dialog.locator('img')).toHaveAttribute('src','/images/conveyor.webp');
+    await expect.poll(()=>dialog.locator('img').evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBe(1080);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
     for(let i=0;i<visible;i++) await expect(frames.nth(i)).toBeInViewport({ratio:.98});
     await expect(frames.nth(visible)).not.toBeInViewport();
     await page.getByRole('button',{name:'下一张企业照片'}).click();
@@ -39,7 +46,6 @@ for(const width of [390,1440]){
     await expect(frames.last()).toBeInViewport({ratio:.98});
     await expect(page.getByRole('button',{name:'下一张企业照片'})).toBeDisabled();
     await frames.last().getByRole('button').click();
-    const dialog=page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('img')).toHaveAttribute('src','/images/workshop.webp');
     await page.keyboard.press('Escape');

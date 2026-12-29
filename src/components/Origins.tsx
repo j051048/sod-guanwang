@@ -92,7 +92,7 @@ export default function Origins({fruit}:Props){
             <img data-vessel="" alt="" src="/images/amber-jar.webp" loading="lazy"/>
             <div data-lip="" className={s.lip}><i/></div>
           </div>
-          <img data-bottle="" alt="" className={s.bottle} src="/study/bottle.webp" loading="lazy"/>
+          <img data-bottle="" alt="" className={s.bottle} src="/study/bottle.webp?v=sgm" loading="lazy"/>
           <small>{['果实图鉴 · '+fruit.name,'坛口意象 · 创意示意','包装示意，以实物为准'][step]}</small>
         </div>
         <div className={s.text}>

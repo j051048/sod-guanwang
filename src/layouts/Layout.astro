@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import BrandLink from '../components/BrandLink.astro';
+import { business, support } from '../lib/phones';
 interface Props { title: string; description: string; image?: string; home?: boolean }
 const { title, description, image = '/images/mountain.webp', home = false } = Astro.props;
 const brand = '贵州圣心生物技术有限公司';
@@ -7,9 +9,7 @@ const pages = [
   ['/product', '圣果酶原液'], ['/craft', '原料与工艺'], ['/quality', '品质档案'], ['/about', '关于圣心'], ['/contact', '商务合作'],
 ];
 const url = Astro.site && new URL(Astro.url.pathname, Astro.site);
-const pageTitle = home ? '圣心生物 · 圣果酶原液 | ' + brand : title + ' | ' + brand;
-const business = import.meta.env.PUBLIC_BUSINESS_PHONE;
-const support = import.meta.env.PUBLIC_SUPPORT_PHONE;
+const pageTitle = (home ? '圣果酶原液官网' : title) + ' | ' + brand;
 const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'page' : undefined;
 ---
 <!doctype html>
@@ -20,7 +20,7 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     <meta name="theme-color" content="#f8f5ef" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="icon" href="/favicon.png?v=sgm" sizes="128x128" type="image/png" />
     {url && <link rel="canonical" href={url.href} />}
     <meta property="og:site_name" content={brand} />
     <meta property="og:type" content="website" />
@@ -32,7 +32,9 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     <slot name="head" />
     <script type="application/ld+json" set:html={JSON.stringify({
       '@context':'https://schema.org', '@type':'Organization', name:brand, alternateName:'圣心生物',
-      url:Astro.site?.href, logo: Astro.site && new URL('/images/logo.webp',Astro.site).href,
+      url:Astro.site?.href,
+      brand:{'@type':'Brand',name:'圣果酶',logo:Astro.site && new URL('/images/shengguomei.webp',Astro.site).href},
+      telephone:business,
       address:{'@type':'PostalAddress',addressRegion:'贵州省',addressLocality:'黔东南苗族侗族自治州台江县',addressCountry:'CN'}
     })} />
     <noscript><style>.site-header .menu-btn{display:none}.native-nav{display:flex;flex-wrap:wrap;padding:12px 5%;gap:16px;background:#f8f5ef;position:relative;z-index:3}.site-header.overlay{position:relative;background:#f8f5ef}</style></noscript>
@@ -41,10 +43,7 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     <a class="skip-link" href="#main">跳至正文</a>
     <header class:list={['site-header', { overlay:home }]}>
       <div class="head-inner">
-        <a class="brand" href="/" aria-label="圣心生物，首页">
-          <span class="mark"><img src="/images/logo.webp" width="44" height="60" alt="" /></span>
-          <span class="wordmark">圣心生物<small lang="en">SHENGXIN BIO</small></span>
-        </a>
+        <BrandLink />
         <nav class="main-nav" aria-label="主要导航">
           {pages.slice(0,4).map(([href,name]) => <a href={href} aria-current={isActive(href)}>{name}</a>)}
         </nav>
@@ -56,7 +55,7 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     </header>
     <div class="reading-line" aria-hidden="true"></div>
     <dialog id="site-menu" aria-label="网站导航">
-      <div class="menu-head"><a class="brand" href="/"><span class="mark"><img src="/images/logo.webp" alt="" width="36" height="48" /></span>圣心生物</a><button class="menu-btn close-menu" aria-label="关闭导航" autofocus><span></span><span></span></button></div>
+      <div class="menu-head"><BrandLink /><button class="menu-btn close-menu" aria-label="关闭导航" autofocus><span></span><span></span></button></div>
       <nav aria-label="手机导航">
         {[['/','首页'], ...pages].map(([href,name],i) => <a href={href} aria-current={isActive(href)} style={'--order:'+i}><small aria-hidden="true">0{i+1}</small>{name}</a>)}
       </nav>
@@ -65,24 +64,26 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     <main id="main"><slot /></main>
     <footer class="site-foot">
       <div class="foot-emblem" aria-hidden="true">
-        <span>SHENGXIN</span>
+        <span>山果入坛</span>
         <svg viewBox="0 0 62 66" width="62" fill="none" stroke="currentColor">
           <path d="M31 1C31 24 24 33 1 33C24 33 31 42 31 65C31 42 38 33 61 33C38 33 31 24 31 1Z"/>
           <circle cx="31" cy="33" r="6" fill="currentColor"/>
         </svg>
-        <span>BIO</span>
+        <span>时间成味</span>
       </div>
       <div class="wrap">
         <div class="foot-main">
           <div class="foot-id">
-            <a href="/" class="brand"><span class="mark"><img src="/images/logo-inverse.webp" width="48" height="66" loading="lazy" alt="" /></span><span>圣心生物</span></a>
+            <BrandLink />
             <p>贵州省黔东南苗族侗族自治州台江县<br />320 国道边大啦沟</p>
           </div>
           <nav aria-label="页脚导航">{pages.slice(0,4).map(([href,name]) => <a href={href}>{name}</a>)}</nav>
           <div class="foot-contacts">
             <a href="/contact" class="text-link">商务合作</a>
-            {business && <a href={'tel:'+business}>咨询　{business}</a>}
-            <a href={support ? 'tel:'+support : '/contact?intent=support'}>{support ? '售后　'+support : '售后服务'}</a>
+            <a href={'tel:'+business}>咨询　<span>{business}</span></a>
+            {support === business
+              ? <a href="/contact?intent=support">售后服务</a>
+              : <a href={'tel:'+support}>售后　<span>{support}</span></a>}
           </div>
         </div>
         <div class="foot-base"><small>© {new Date().getFullYear()} {brand}</small>

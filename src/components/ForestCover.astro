@@ -15,8 +15,8 @@ const scenes = [
   <div class="landscape" data-aperture>
     {scenes.map(({image,mobile,alt},i)=>
       <picture class:list={['scene',{front:i===0}]} aria-hidden={i!==0}>
-        <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp'}/>
-        <img src={'/images/'+image+'.webp'} alt={alt} fetchpriority={i===0?'high':'low'} loading={i===0?'eager':'lazy'} draggable="false"/>
+        <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp'+(i===0?'?v=sgm':'')}/>
+        <img src={'/images/'+image+'.webp'+(i===0?'?v=sgm':'')} alt={alt} fetchpriority={i===0?'high':'low'} loading={i===0?'eager':'lazy'} draggable="false"/>
       </picture>
     )}
     <div class="light" aria-hidden="true">

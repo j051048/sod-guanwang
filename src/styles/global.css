@@ -41,13 +41,9 @@ button:disabled{cursor:default}
 .site-header.overlay:not(.scrolled)::after{position:absolute;bottom:0;inset-inline:var(--gutter);content:'';height:1px;background:linear-gradient(90deg,#f8f5ef44,#f8f5ef27)}
 .site-header.scrolled{background:rgba(248,245,239,.97);box-shadow:0 1px #31183f1a;backdrop-filter:blur(14px)}
 .head-inner,.menu-head{height:var(--header);display:flex;align-items:center;width:100%;max-width:2020px;padding:0 var(--gutter);margin:auto}
-.brand{display:inline-flex;align-items:center;gap:clamp(12px,1.25vw,23px);white-space:nowrap;font:625 clamp(23px,1.9vw,32px)/1 var(--serif);letter-spacing:.07em}
-.brand img{width:clamp(35px,2.93vw,48px);height:auto;object-fit:contain}
-.brand .mark{overflow:hidden;display:block;aspect-ratio:1/.851;flex:none}
-.brand .mark img{transition:filter .28s;width:clamp(41px,3.25vw,54px);filter:brightness(0) saturate(100%) invert(13%) sepia(16%) saturate(2546%) hue-rotate(234deg) brightness(80%)}
-.site-foot .mark img,.site-header.overlay:not(.scrolled) .mark img{filter:brightness(0) invert(1)}
-.head-inner .brand{font-size:clamp(22px,1.77vw,31px);gap:13px}
-.wordmark small{font:500 .385em/1 var(--sans);display:block;margin-top:.7em;letter-spacing:.335em}
+.brand{display:inline-flex;align-items:center;flex:none;width:var(--header)}
+.brand img{display:block;width:100%;height:auto}
+.site-foot .brand{width:clamp(106px,9vw,150px)}
 .main-nav{margin-inline:auto;display:flex;align-items:center;gap:clamp(22px,3.6vw,76px)}
 .main-nav a,.head-contact{position:relative;display:inline-flex;align-items:center;min-height:44px;font-size:clamp(15px,1.1vw,20px);letter-spacing:.055em;font-weight:500;white-space:nowrap}
 .head-contact{border:1px solid currentColor;padding:.55em 1.28em;border-radius:50px;gap:1.2em;transition:background .28s,color .28s}
@@ -78,7 +74,7 @@ button:disabled{cursor:default}
 #site-menu nav a[aria-current]{color:#865d2a}
 #site-menu[open] nav a{animation:arrive .48s calc(var(--order) * 38ms) var(--ease) backwards}
 .site-foot{background:#24132e;color:var(--paper);padding:clamp(60px,7vw,120px) 0 26px}
-.foot-emblem{display:flex;align-items:center;justify-content:space-between;font:400 min(11vw,220px)/.9 var(--roman);letter-spacing:-.055em;color:#ebd2ad;padding-inline:var(--gutter);max-width:1820px;margin:0 auto clamp(45px,6vw,106px)}
+.foot-emblem{display:flex;align-items:center;justify-content:space-between;font:400 min(9.3vw,167px)/1.14 var(--serif);letter-spacing:.025em;color:#ebd2ad;padding-inline:var(--gutter);max-width:1820px;margin:0 auto clamp(45px,6vw,106px)}
 .foot-emblem svg{width:.53em;transition:rotate 1s var(--ease)}
 .foot-emblem:hover svg{rotate:90deg}
 .foot-main{display:grid;grid-template-columns:2fr 1fr 1fr;gap:48px;padding-bottom:68px}
@@ -87,16 +83,13 @@ button:disabled{cursor:default}
 .foot-main nav a:hover,.foot-contacts a:hover,.foot-base a:hover{color:#fff}
 .foot-main nav,.foot-id p,.foot-contacts{color:#ddd1df}
 .foot-contacts .text-link{color:var(--paper);padding-top:0;font-size:20px}
+.foot-contacts a[href^="tel:"] span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .foot-base{border-top:1px solid #ffffff40;display:flex;flex-wrap:wrap;align-items:center;gap:30px;padding:24px 0 0;color:#d7c8d9;font-size:14px}
 .foot-base small{font-size:inherit}
 .back-top{margin-left:auto}
 @media(max-width:960px){
   :root{--header:76px;--gutter:5.5vw}
   .head-inner,.menu-head{padding:0 var(--gutter)}
-  .site-header .brand,.menu-head .brand{font-size:22px;gap:10px}
-  .site-header .brand img,.menu-head .brand img{width:30px}
-  .head-inner .brand .mark img,.menu-head .brand .mark img{width:36px}
-  .head-inner .wordmark{font-size:21px}
   .main-nav,.head-contact svg{display:none}
   .head-contact{margin-left:auto;font-size:15px;margin-right:24px}
   .menu-btn{display:flex}
@@ -113,10 +106,9 @@ button:disabled{cursor:default}
   .cta{min-height:52px;font-size:16px}
 }
 @media(max-width:380px){
-  .head-inner .wordmark{font-size:18px}.head-inner .brand .mark img{width:30px}
   .head-contact{font-size:13px;margin-right:8px}
 }
-@media(scripting:none){.site-header.overlay:not(.scrolled){color:var(--plum)}.site-header.overlay:not(.scrolled) .mark img{filter:none}}
+@media(scripting:none){.site-header.overlay:not(.scrolled){color:var(--plum)}}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;animation-iteration-count:1!important}

@@ -39,7 +39,7 @@ npm.cmd run dev -- --host 127.0.0.1 --port 4321
 | 变量 | 设置位置 | 用途 |
 | --- | --- | --- |
 | `PUBLIC_SITE_URL` | 构建与运行 | 仅填正式 HTTPS 主域，例如 `https://example.com`，不含路径。未设置时站点地图为空，robots 禁止索引，正式表单关闭。 |
-| `PUBLIC_BUSINESS_PHONE`、`PUBLIC_SUPPORT_PHONE` | 构建 | 经企业确认的商务和售后电话。留空时隐藏。 |
+| `PUBLIC_BUSINESS_PHONE`、`PUBLIC_SUPPORT_PHONE` | 构建 | 商务默认使用 15508556731。售后留空时共用商务电话。若 Coolify 已配置旧号码，请清空或更新对应构建变量后重新构建。 |
 | `PUBLIC_ICP_NUMBER` | 构建 | 经确认的备案号，留空时隐藏。 |
 | `INQUIRY_MODE` | 运行 | 默认 `disabled`，正式接收使用 `postgres`。勿在服务器启用 `local`。 |
 | `DATABASE_URL` | 仅运行 | 私有业务库连接串。首次启用前由管理员执行 [建表脚本](db/inquiries.sql)。 |
@@ -74,7 +74,8 @@ npm.cmd run test:e2e
 - [原件查看器](src/components/DocumentReader.tsx) 使用 react-zoom-pan-pinch 和按需加载的 PDF.js。支持双指、滚轮、双击和拖动，键盘可用 +、-、0 缩放或复位，左右方向键翻页，Esc 关闭。PDF 从同域完整文件载入，只在当前页面内存中缓存渲染结果。关闭脚本可直接打开原图及 PDF。
 - 原件来自品牌课件《圣果酶SOD·原液源自苗疆的膳食密码AAA - 副本》第 31 页嵌入的图像与原始检测报告 HC20240614396A。仅在原始工作区需要重新提取时执行 `python scripts/documents.py` 和 `node scripts/document-previews.mjs`。部署时直接使用随附文件。标准编号仅见《圣果酶原液生产工艺全解析》第 4 页，未收录标准全文。
 - 首页横竖版山野图、刺梨特写、坛口意象和产品页版画由 AI 辅助制作，对应 `public/images` 下的 `forest-bottle*`、`golden-rose`、`amber-jar` 和 `etching`。这些画面仅作创意展示。图鉴、企业影集、工艺实景和证照材料来自原始资料。部分工艺图片展示相关车间环境。
-- 旧包装资料中有不同标识和规格，页面中紫金山纹瓶为创意包装示意。首页创意图与可旋转模型的山纹细节有差异。现售版确认后，请同步更换两张封面、[瓶身贴图](public/study/foil.webp) 和 [静态瓶图](public/study/bottle.webp)，核对实物正背面、配料、净含量、贮存信息和品牌标识。具备 Chrome 与 Noto SC 字体的电脑可用 `node scripts/bottle-label.mjs` 重新绘制示意贴图。该命令会覆盖贴图，静态瓶图需单独更新。
+- 企业主体为贵州圣心生物技术有限公司。页面、网站图标和瓶身均使用企业指定的绿色[圣果酶商标](public/images/shengguomei.webp)。影集首图使用品牌课件第 27 页的生产基地设备照片。重新导出原始资料时，媒体脚本不会用旧标识覆盖商标，也不会重新引入已撤下的合影。
+- 紫金山纹瓶为创意包装示意。现售版确认后，请同步更新横竖封面、[瓶身贴图](public/study/foil.webp) 与[静态瓶图](public/study/bottle.webp)，核对实物正背面、配料、净含量和贮存信息。重新渲染示意瓶时，请在装有 Chrome 与 Noto SC 字体的电脑上启动本地开发服务，端口为 4321。先执行 `node scripts/bottle-label.mjs`，再执行 `node scripts/bottle-poster.mjs`。这两条命令将分别覆盖瓶身贴图和静态瓶图。
 - 发布前请复核影像、手稿、证照及报告的公开授权，尤其是原图里的个人信息与二维码。营业执照为 2016 年历史副本。正式上线前请企业提供最新副本，确认隐私说明、联系方式及实际收件配置。
 - 网站已包含 WebP 和中文字体子集。只有更新素材时才需要在原工作区执行 `npm.cmd run optimize:media`。新增文案后，可用安装了 fonttools 的 Python 执行 `python scripts/fonts.py`，默认使用 Windows 字体目录下的 Noto SC 可变字体。字体许可在 [public/fonts](public/fonts)。
 - [依赖设置](package.json) 对 SVGO 的两个间接依赖指定了更新版本，后续升级 SVGO 时检查能否移除 overrides，并重新跑构建、测试和 `npm.cmd audit`。

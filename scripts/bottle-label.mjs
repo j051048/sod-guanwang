@@ -12,10 +12,10 @@ const b64=await page.evaluate(async (logo) => {
   const c=canvas.getContext('2d');
   c.translate(size/2,0); c.scale(size/2/Math.PI,size/2/Math.PI);
   const im=new Image();im.src=logo;await im.decode();
-  c.drawImage(im,18,0,195,189,-.35,.257,.70,.709);
-  c.globalCompositeOperation='source-in';c.fillStyle='white';c.fillRect(-1,0,2,1);
-  c.globalCompositeOperation='destination-over';c.fillStyle='#000';c.fillRect(-4,0,8,4);
-  c.globalCompositeOperation='source-over';c.strokeStyle=c.fillStyle='white';
+  c.fillStyle='#000';c.fillRect(-4,0,8,4);
+  const markWidth=1.24;
+  c.drawImage(im,-markWidth/2,.145,markWidth,markWidth*im.height/im.width);
+  c.strokeStyle=c.fillStyle='white';
   c.textAlign='center';c.textBaseline='middle';
   function title(t,y,w,h,font) {
     c.font=font;
@@ -49,8 +49,8 @@ const b64=await page.evaluate(async (logo) => {
     }
   }
   return canvas.toDataURL().split(',')[1];
-},data('public/images/logo.webp'));
+},data('public/images/shengguomei.webp'));
 mkdirSync('public/study',{recursive:true});
-await sharp(Buffer.from(b64,'base64')).removeAlpha().greyscale().resize(2560).webp({quality:95}).toFile('public/study/foil.webp');
+await sharp(Buffer.from(b64,'base64')).removeAlpha().resize(2560).webp({quality:98,smartSubsample:true}).toFile('public/study/foil.webp');
 
 await browser.close();

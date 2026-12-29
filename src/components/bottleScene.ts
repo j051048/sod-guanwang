@@ -102,7 +102,8 @@ const paper = studio + `
   void main() {
     vec3 n=normalize(normalEye);
     float x=n.x;
-    float title=texture2D(foil,surface).r;
+    vec3 artwork=texture2D(foil,surface).rgb;
+    float title=artwork.r;
     float front=clamp(dot(normalize(eye),n),0.,1.);
     float s=grain();
     float light=.49+.62*front+.12*x + .17*beam(x,.55,.21);
@@ -115,7 +116,14 @@ const paper = studio + `
     float wave=.13*sin(5.*x+y*2.3);
     vec3 gild = vec3(.94,.736,.374)*(.9+.16*front+.45*wave+.14*x);
     gild += vec3(.38,.51,.67)*shimmer + .14*s;
-    gl_FragColor=vec4(mix(c,gild,min(1.,title*1.24)),1.);
+    // The green print above the title is separate from the gold foil.
+    if(surface.y>.69){
+      float coverage=smoothstep(.03,.65,artwork.g);
+      vec3 ink=artwork/max(.14,artwork.g)*.72*(.92+.09*front+.08*shimmer);
+      gl_FragColor=vec4(mix(c,ink,coverage),1.);
+    }else{
+      gl_FragColor=vec4(mix(c,gild,min(1.,title*1.24)),1.);
+    }
   }
 `;
 
@@ -171,7 +179,7 @@ function model(foil:Texture){
 
 // No permanent animation frame, shadow map or environment map is needed.
 export async function bottleScene(canvas:HTMLCanvasElement,context:WebGL2RenderingContext){
-  const texture=await new TextureLoader().loadAsync('/study/foil.webp');
+  const texture=await new TextureLoader().loadAsync('/study/foil.webp?v=sgm');
   const renderer=new WebGLRenderer({canvas,context,antialias:true,alpha:true});
   texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const scene=new Scene();

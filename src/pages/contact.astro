@@ -2,8 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import ContactForm from '../components/ContactForm';
 import styles from '../components/ContactForm.module.css';
-const business = import.meta.env.PUBLIC_BUSINESS_PHONE?.trim();
-const support = import.meta.env.PUBLIC_SUPPORT_PHONE?.trim();
+import { business, support } from '../lib/phones';
 const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边大啦沟';
 ---
 
@@ -35,7 +34,7 @@ const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边�
           {[0,1,2].map(i=><path d="M0 56q19 14 39 4t39 2q10 7 20 5" transform={'translate(0,'+(14*i)+')'} stroke-width="1.6"/>)}
         </g>
         <g fill="currentColor" text-anchor="middle">
-          <text font-size="16" letter-spacing="3"><textPath href="#postage-name" startOffset="50%">SHENGXIN BIO</textPath></text>
+          <text font-size="16" letter-spacing="5"><textPath href="#postage-name" startOffset="50%">圣果酶原液</textPath></text>
           <text font-size="15" letter-spacing="3"><textPath href="#postage-place" startOffset="50%">TAIJIANG</textPath></text>
           <text x="157" y="107" font-size="17" font-weight="560">贵州 · 台江</text>
           <circle cx="92" cy="80" r="3"/><circle cx="222" cy="80" r="3"/>
@@ -55,12 +54,10 @@ const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边�
         <strong>贵州圣心生物技术有限公司</strong>
         <p>{address}</p>
       </div>
-      {(business || support) && (
-        <div class={styles.phones}>
-          {business && <a href={'tel:' + business}>商务咨询　{business}</a>}
-          {support && <a href={'tel:' + support}>售后服务　{support}</a>}
-        </div>
-      )}
+      <div class={styles.phones}>
+        <a href={'tel:' + business}>{support === business ? '商务与售后' : '商务咨询'}　{business}</a>
+        {support !== business && <a href={'tel:' + support}>售后服务　{support}</a>}
+      </div>
       <button type="button" class={styles.copy} data-copy-address hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2" /></svg>
         <span aria-live="polite">复制通讯地址</span>

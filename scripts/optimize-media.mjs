@@ -14,8 +14,6 @@ const images = {
   kiwi: ['原料_猕猴桃.jpg', 940, 84],
   bayberry: ['原料_杨梅.jpg', 692, 85],
   mulberry: ['原料_桑椹.jpg', 720, 81],
-  logo: ['品牌标识_深色.png', 220, 96],
-  'logo-inverse': ['品牌标识_反白.png', 220, 96],
   'rose-branch': ['proc_002.jpg', 1080, 83],
   storage: ['proc_010.jpg', 1440, 83],
 };
@@ -28,5 +26,4 @@ for (const [name, [file, width, quality]] of Object.entries(images)) {
     await save(original.clone().resize({width: 1440}), name+'-medium', 80);
     await save(original.clone().resize({width: 800, height: 1450, fit:'cover', position:'center'}), name+'-portrait', 81);
   }
-  if (name === 'logo') await original.clone().resize(96,96,{fit:'contain',background:'#00000000'}).png().toFile('public/favicon.png');
 }

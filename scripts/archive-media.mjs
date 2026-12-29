@@ -19,7 +19,7 @@ const archive = [
   ['exhibit', 'image110.jpeg', 1280],
   ['forum', 'image118.jpeg', 1600],
   ['plaque', 'image159.jpeg', 1024],
-  ['exchange', 'image115.jpeg', 1560],
+  ['conveyor', 'image135.png', 1080],
   ['discussion', 'image117.jpeg', 1500],
   ['vats', 'image132.png', 1720],
   ['workroom', 'image134.jpeg', 1440],
