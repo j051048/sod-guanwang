@@ -1,0 +1,215 @@
+---
+const scenes = [
+  {image:'forest-bottle', mobile:'forest-bottle-portrait', alt:'圣果酶原液紫金包装的山野创意示意图',
+    label:'贵州 · 台江', english:'TAIJIANG, GUIZHOU', title:['山果入坛','时间成味'],
+    description:'圣果酶原液，来自贵州台江的植物 SOD 发酵饮品。', cta:'探索圣果酶原液', href:'/product', caption:'包装示意，以实物为准'},
+  {image:'golden-rose', mobile:'golden-rose', alt:'晨光下金黄刺梨的创意特写',
+    label:'山野果实', english:'THE HARVEST', title:['山林之间','果实初熟'],
+    description:'刺梨、猕猴桃、杨梅与桑椹，在一瓶原液中相遇。', cta:'翻阅四果图鉴',href:'#orchard',caption:'原料意象 · 刺梨'},
+  {image:'cellar', mobile:'cellar-portrait',alt:'圣心生物陶坛窖藏长廊',
+    label:'陶坛窖藏',english:'THE CELLAR',title:['一坛一藏','静候发酵'],
+    description:'走进台江的陶坛长廊，看看果蔬如何酿成原液。', cta:'走进发酵工艺',href:'#cellar',caption:'贵州台江 · 陶坛窖藏室'},
+];
+---
+<section class="cover" aria-label="圣果酶原液" aria-roledescription="轮播" data-cover>
+  <div class="landscape" data-aperture>
+    {scenes.map(({image,mobile,alt},i)=>
+      <picture class:list={['scene',{front:i===0}]} aria-hidden={i!==0}>
+        <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp'}/>
+        <img src={'/images/'+image+'.webp'} alt={alt} fetchpriority={i===0?'high':'low'} loading={i===0?'eager':'lazy'} draggable="false"/>
+      </picture>
+    )}
+    <div class="light" aria-hidden="true">
+      {Array.from({length:22},(_,i)=><i style={'--x:'+(41+(i*13.45)%56)+'%;--y:'+(22+(i*11.7)%57)+'%;--t:'+(7+i%6)+'s;--delay:-'+i*1.4+'s'} />)}
+    </div>
+  </div>
+  <div class="cover-body" aria-live="polite" aria-atomic="true">
+    {scenes.map(({label,english,title,description,cta,href},i)=>
+      <div class="scene-copy" hidden={i!==0}>
+        <p class="place"><i></i>{label}<span lang="en">{english}</span></p>
+        <h1>{title.map(line=><span class="mask"><span>{line}</span></span>)}</h1>
+        <p class="description">{description}</p>
+        <a class="explore" href={href}>{cta}
+          <svg viewBox="0 0 28 20" width="28" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 10h25M18 2l8 8-8 8"/></svg>
+        </a>
+      </div>
+    )}
+  </div>
+  <div class="controls">
+    <div class="pager" role="group" aria-label="切换首页场景">
+      <button aria-label="上一个场景" data-direction="-1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M25 9H2m8-8L2 9l8 8"/></svg></button>
+      <button aria-label="下一个场景" data-direction="1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 9h23m-8-8 8 8-8 8"/></svg></button>
+      <div class="counter" aria-hidden="true"><span>01</span><i></i>03</div>
+    </div>
+    <a class="down" href="#orchard">从刺梨开始<svg viewBox="0 0 17 25" width="16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M8.5 1v22M1 16l7.5 7.5L16 16"/></svg></a>
+    <span class="legend">{scenes.map(({caption},i)=><span hidden={i!==0}>{caption}</span>)}</span>
+  </div>
+</section>
+<script>
+  import {gsap} from 'gsap';
+  import {ScrollTrigger} from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
+  const root=document.querySelector<HTMLElement>('[data-cover]')!;
+  const scenes=[...root.querySelectorAll<HTMLElement>('.scene')];
+  const text=[...root.querySelectorAll<HTMLElement>('.scene-copy')];
+  const labels=[...root.querySelectorAll<HTMLElement>('.legend span')];
+  const count=root.querySelector<HTMLElement>('.counter span')!;
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  let current=0,requested=0;
+  const scenery=root.querySelector<HTMLElement>('.landscape')!;
+  async function show(delta:number){
+    requested=(requested+delta+scenes.length)%scenes.length;
+    const target=requested;
+    if(target===current) return;
+    const to=scenes[target], image=to.querySelector('img')!;
+    await image.decode().catch(()=>{});
+    if(requested!==target||current===target||!image.naturalWidth) return;
+    const previous=current;
+    const refocus=text[previous].contains(document.activeElement);
+    current=target;
+    root.style.setProperty('--page',String(current));
+    count.textContent='0'+(current+1);
+    scenes.forEach((scene,i)=>{
+      gsap.killTweensOf(scene);
+      scene.style.clipPath='';
+      scene.style.zIndex=i===current?'2':i===previous?'1':'0';
+      scene.classList.toggle('front',i===current||i===previous);
+      scene.setAttribute('aria-hidden',String(i!==current));
+      text[i].hidden=labels[i].hidden=i!==current;
+    });
+    if(refocus) text[current].querySelector('a')?.focus({preventScroll:true});
+    const finish=()=>{scenes[previous].classList.remove('front');to.style.clipPath=''};
+    if(reduced.matches) return finish();
+    const origin=delta>0?'71% 54%':'28% 51%';
+    gsap.fromTo(to,{clipPath:'circle(0% at '+origin+')'},{clipPath:'circle(115% at '+origin+')',duration:1.04,ease:'power3.inOut',onComplete:finish});
+    gsap.fromTo(text[current].querySelectorAll('.mask span'),{yPercent:108},{yPercent:0,duration:.92,stagger:.09,ease:'power4.out',overwrite:true});
+    gsap.fromTo(text[current].querySelectorAll('p,a'),{opacity:0,y:10},{opacity:1,y:0,duration:.55,delay:.24,stagger:.055,overwrite:true});
+  }
+  root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>button.onclick=()=>show(Number(button.dataset.direction)));
+  root.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(e.key==='ArrowRight'?1:-1)}
+  });
+  let start:{x:number;y:number}|undefined;
+  root.addEventListener('touchstart',e=>{start=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:undefined},{passive:true});
+  root.addEventListener('touchend',e=>{
+    if(!start)return;
+    const x=e.changedTouches[0].clientX-start.x,y=e.changedTouches[0].clientY-start.y;
+    if(Math.abs(x)>55 && Math.abs(x)>Math.abs(y)*1.5) show(x>0?-1:1);
+    start=undefined;
+  });
+  const mm=gsap.matchMedia();
+  mm.add('(prefers-reduced-motion:no-preference)',()=>{
+    const title=root.querySelector<HTMLElement>('.cover-body')!;
+    gsap.timeline({scrollTrigger:{trigger:root,start:'top top',end:()=>'+='+Math.max(100,root.offsetHeight-(document.querySelector('body>header')?.clientHeight??80)-4),scrub:true,invalidateOnRefresh:true}})
+      .to(scenery,{yPercent:14,scale:1.055,autoAlpha:1,ease:'none',duration:.98},0)
+      .to(scenery,{autoAlpha:0,duration:.02},.98)
+      .to(title,{yPercent:-12,autoAlpha:0,duration:.42,ease:'power1.in'},0);
+  });
+</script>
+<style>
+  .cover{--page:0;--inset:max(8vw,calc((100vw - 1630px)/2));position:relative;isolation:isolate;display:flex;align-items:center;height:100svh;min-height:650px;background:#081c20;color:#fff9ea;overflow:hidden;touch-action:pan-y pinch-zoom}
+  .landscape,.scene,.landscape::after,.light{position:absolute;inset:0;pointer-events:none}
+  .landscape{z-index:-1;background:#0c2323}
+  .scene{visibility:hidden}
+  .front{visibility:visible}
+  .scene img{width:100%;height:100%;object-fit:cover;object-position:67% center;user-select:none}
+  .scene:first-child{top:clamp(0px,calc(var(--header) + 1.6vw - 10svh),68px);mask-image:linear-gradient(transparent,#000 10%)}
+  .scene:first-child img{object-position:65% 2%}
+  .scene:nth-child(3)::after{content:'';position:absolute;inset:0;background:linear-gradient(85deg,#170e11cc 0%,#2212184d 58%,transparent)}
+  .landscape::after{content:'';z-index:3;background:linear-gradient(180deg,#041415aa,transparent 22%,transparent 73%,#030e12b8),linear-gradient(90deg,#05141652 0%,#06111312 52%,transparent 76%)}
+  .light{z-index:4;mix-blend-mode:screen}
+  .light i{width:2px;height:2px;position:absolute;top:var(--y);left:var(--x);background:#ffe2a6;border-radius:100%;box-shadow:0 0 5px 1px #ebbf6d;animation:glow var(--t) var(--delay) infinite linear}
+  @keyframes glow{0%,100%{opacity:0}0%{transform:translate(0,12px)}42%{opacity:.63}100%{transform:translate(-32px,-61px)}}
+  .cover-body{position:relative;margin:calc(var(--header)*.25) 0 0 var(--inset);width:50%;text-shadow:0 3px 18px #0513163d}
+  .place{display:flex;align-items:center;gap:1.15em;letter-spacing:.2em;font-size:clamp(14px,1.04vw,20px);font-weight:500;color:#f5d59a}
+  .place i{width:clamp(32px,3.44vw,72px);height:1px;position:relative;background:currentColor}
+  .place i::after{position:absolute;right:0;top:50%;content:'';height:6px;width:6px;background:currentColor;transform:translateY(-50%) rotate(45deg)}
+  .place span{font:400 .8em/1.4 var(--roman);letter-spacing:.21em}
+  h1{margin:.245em 0 .24em;font:480 clamp(78px,min(7.75vw,12.65svh),162px)/1.14 var(--serif);letter-spacing:.055em}
+  .mask{display:block;overflow:clip;padding:.08em .05em .1em 0;margin:-.08em 0 -.1em -.025em}
+  .mask span{display:block;width:fit-content}
+  .description{font-size:clamp(16px,1.25vw,24px);line-height:1.8;letter-spacing:.055em;font-weight:400}
+  .explore{display:inline-flex;align-items:center;gap:2.3em;background:#faf2dc;color:#241729;border-radius:100px;font-size:clamp(16px,1.14vw,21px);font-weight:550;letter-spacing:.055em;line-height:1.3;padding:1.06em 1.7em;margin-top:clamp(24px,4.45svh,56px);text-shadow:none;transition:background .34s}
+  .explore svg{transition:transform .45s var(--ease)}
+  .explore:hover{background:#f6d38e}
+  .explore:hover svg{transform:translateX(6px)}
+  .controls,.pager,.counter,.down{display:flex;align-items:center}
+  .controls{position:absolute;bottom:clamp(24px,5.1svh,68px);inset-inline:var(--inset);justify-content:space-between}
+  .pager{gap:12px}
+  .pager button{border:1px solid #fff9e880;border-radius:50%;width:clamp(46px,3.35vw,64px);aspect-ratio:1;display:grid;place-items:center;transition:color .3s,background .3s}
+  .pager button:hover{color:#281c22;background:#fffaee}
+  .counter{gap:1em;margin-left:1.15em;font:400 clamp(15px,1.15vw,22px)/1 var(--roman);font-variant-numeric:tabular-nums;color:#ffffffac}
+  .counter span{color:var(--paper)}
+  .counter i{height:1px;background:#ffffff59;width:clamp(62px,6.65vw,125px);position:relative}
+  .counter i::before{content:'';height:2px;position:absolute;top:-.5px;left:0;width:33.33%;transform:translateX(calc(var(--page) * 100%));background:#f3d296;transition:transform .65s var(--ease)}
+  .down{position:absolute;left:50%;translate:-50% 0;min-height:44px;font-size:14px;gap:14px;letter-spacing:.18em}
+  .down svg{animation:beckon 2.8s ease-in-out infinite}
+  @keyframes beckon{50%{transform:translateY(5px)}}
+  .legend{font-size:clamp(12px,.84vw,15px);letter-spacing:.08em;color:#fffaedce;text-shadow:0 1px 4px #120e0d}
+  @media(prefers-reduced-motion:no-preference){
+    .scene-copy:first-child .mask span{animation:typeset 1.05s var(--ease) backwards}
+    .scene-copy:first-child .mask+.mask span{animation-delay:.12s}
+    @keyframes typeset{from{transform:translateY(97%)}}
+    .scene-copy:first-child p,.scene-copy:first-child .explore{animation:arrive .95s .12s var(--ease) backwards}
+  }
+  @media(min-aspect-ratio:1.88/1) and (min-width:961px) {
+    .scene:first-child{left:auto;width:calc(100svh * 1.74);right:4%;mask-image:linear-gradient(to right,transparent,#000 25%,#000 90%,transparent),linear-gradient(transparent,#000 10%);mask-composite:intersect}
+    .landscape{background:linear-gradient(105deg,#061e21,#12211b)}
+  }
+  @media(min-aspect-ratio:2.2/1){.scene:first-child{right:9%}}
+  @media(max-width:1100px){
+    .cover{--inset:6.5vw}
+    h1{font-size:8.6vw}
+    .description{max-width:21em;font-size:15px}
+    .place{font-size:13px}
+  }
+  @media(max-aspect-ratio:1.28/1){
+    .scene:first-child img{object-position:70% 0}
+    .cover-body{width:47%}
+    .description{max-width:17em}
+    .scene:first-child::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#051b1e8c,transparent 64%)}
+  }
+  @media(max-aspect-ratio:9/10) {
+    .cover{align-items:flex-start;--inset:7vw;min-height:690px}
+    .scene:first-child{top:0}
+    .scene:first-child img{object-position:65% 71%}
+    .scene:nth-child(n+2){background:linear-gradient(170deg,#0b2525,#374124)}
+    .scene:nth-child(3){background:linear-gradient(170deg,#151e21,#604636)}
+    .scene:nth-child(n+2) img{position:absolute;bottom:0;height:71%;object-position:76% 60%;mask-image:linear-gradient(transparent,#000 33%)}
+    .scene:nth-child(3) img{height:77%;object-position:50% 45%}
+    .landscape::after{background:linear-gradient(180deg,#031c20b3,transparent 60%,transparent 84%,#051112a0),linear-gradient(90deg,#09201c59 12%,transparent 64%)}
+    .cover-body{width:84%;margin-top:max(calc(var(--header) + 42px),15svh)}
+    h1{font-size:clamp(56px,min(14.9vw,8.3svh),89px);letter-spacing:.04em;margin:.36em 0}
+    .description{font-size:clamp(15px,2.5vw,20px);max-width:14em}
+    .explore{padding:.95em 1.15em;font-size:15px;gap:1em}
+    .explore svg{width:21px}
+    .legend{position:absolute;bottom:calc(100% + 14px);right:0;font-size:11px}
+    .down{position:static;translate:none;font-size:13px;gap:9px}
+    .pager{gap:8px}
+    .pager button{width:44px}
+    .counter{gap:.6em;margin-left:.45em}
+    .counter i{width:44px}
+    .controls{bottom:3.3svh}
+    .scene:nth-child(n+2)::after{content:'';position:absolute;inset:0;background:linear-gradient(145deg,#100d14aa 18%,transparent 81%)}
+  }
+  @media(max-aspect-ratio:9/10) and (min-aspect-ratio:.62/1){
+    .scene:first-child{left:12%;mask-image:linear-gradient(90deg,transparent,black 16%)}
+    .scene:first-child img{object-position:65% 68%}
+    .description{max-width:13em}
+    .cover-body{margin-top:calc(var(--header) + 4.7svh)}
+    h1{font-size:min(11.8vw,8svh)}
+  }
+  @media(max-width:480px) and (max-aspect-ratio:9/10){
+    .description{font-size:14px;max-width:13em}
+    .explore{font-size:14px;margin-top:20px}
+    .place{font-size:12px;gap:.85em}
+    .legend{bottom:calc(100% + 7px)}
+  }
+  @media(max-width:370px){.counter{display:none}.cover-body{margin-top:110px}.explore{font-size:13px;gap:.46em;padding-inline:.87em}.description{max-width:12em}}
+  @media(max-height:620px) and (orientation:landscape){
+    .cover{min-height:535px}.scene:first-child{top:38px}.cover-body{margin-top:36px}
+    h1{font-size:clamp(46px,9.8svh,62px)}.description,.explore{font-size:14px}.explore{margin-top:16px}.place{font-size:12px}.legend{font-size:10px}
+    .controls{bottom:16px}.pager button{width:40px}
+  }
+  @media(scripting:none){.pager{display:none}.controls{justify-content:flex-end}}
+</style>

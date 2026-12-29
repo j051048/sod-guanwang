@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import QualityArchive from '../components/QualityArchive';
+import MountainLines from '../components/MountainLines.astro';
+---
+
+<Layout
+  title="品质档案"
+  image="/images/workshop.webp"
+  description="查阅贵州圣心生物技术有限公司的食品生产许可证、营业执照留存副本、作品登记证书、圣果酶原液送检报告与执行标准引用。"
+>
+  <QualityArchive client:load><MountainLines /></QualityArchive>
+</Layout>

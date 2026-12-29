@@ -1,0 +1,49 @@
+<figure class="bottle-study" data-bottle-study>
+  <div class="bottle-art">
+    <img alt="圣果酶原液包装示意，琥珀色瓶身与金色山纹紫标" src="/study/bottle.webp" width="720" height="1440" fetchpriority="high"/>
+    <canvas hidden aria-label="旋转圣果酶原液瓶身" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0"></canvas>
+  </div>
+  <figcaption>
+    <div class="rotation" hidden>
+      <button type="button" data-rotate="-1" aria-label="向左旋转瓶身">
+        <svg viewBox="0 0 26 16" width="24" height="16" aria-hidden="true"><path d="M24 8H2m6-6L2 8l6 6"/></svg>
+      </button>
+      <span>拖动旋转</span>
+      <button type="button" data-rotate="0" aria-label="回到瓶身正面" hidden>回到正面</button>
+      <button type="button" data-rotate="1" aria-label="向右旋转瓶身">
+        <svg viewBox="0 0 26 16" width="24" height="16" aria-hidden="true"><path d="M2 8h22m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+    <span>包装示意，以实物为准</span>
+  </figcaption>
+</figure>
+
+<script>
+  import { mountBottle } from './bottleController';
+  document.querySelectorAll<HTMLElement>('[data-bottle-study]').forEach(mountBottle);
+</script>
+
+<style>
+  .bottle-study { position:absolute;inset:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;isolation:isolate; }
+  .bottle-art { position:relative;height:100%;aspect-ratio:1/2;max-width:100%; }
+  .bottle-art:before,.bottle-art:after { content:'';position:absolute;z-index:-1;bottom:-.4%;height:4.7%;left:11%;width:78%;background:radial-gradient(ellipse closest-side,#29111fd1,#47263564 56%,transparent 100%); }
+  .bottle-art:before { left:-42%;width:132%;height:6.4%;bottom:-.4%;background:radial-gradient(ellipse closest-side,#4929355c,#65483619 75%,transparent);transform:rotate(3deg); }
+  .bottle-art img,.bottle-art canvas { position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none; }
+  .bottle-art canvas { cursor:grab;touch-action:pan-y pinch-zoom; }
+  .bottle-art canvas:active { cursor:grabbing; }
+  .bottle-art canvas:focus-visible { outline:1px dashed currentColor;outline-offset:3px; }
+  .bottle-study [hidden] { display:none!important; }
+  .bottle-study figcaption { display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.3vw,25px);margin-top:clamp(8px,1.8vh,20px);min-height:44px;white-space:nowrap;font:450 clamp(12px,.95vw,15px)/1.45 var(--sans);letter-spacing:.035em; }
+  .bottle-study figcaption > span { opacity:.79; }
+  .rotation { display:flex;align-items:center;gap:2px; }
+  .rotation:after { content:'';display:block;width:1px;height:14px;margin-left:clamp(0px,.48vw,8px);background:currentColor;opacity:.4; }
+  .rotation button { font:inherit;letter-spacing:inherit;min-width:42px;min-height:44px;display:grid;place-items:center;touch-action:manipulation; }
+  .rotation svg { fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.2;transition:transform .24s var(--ease); }
+  .rotation button[data-rotate="-1"]:hover svg { transform:translateX(-4px); }
+  .rotation button[data-rotate="1"]:hover svg { transform:translateX(4px); }
+  .rotation button[data-rotate="0"]:hover { text-decoration:underline;text-underline-offset:.3em; }
+  @media(max-width:380px) {
+    .bottle-study figcaption { gap:6px;font-size:11px; }
+    .rotation button { min-width:38px; }
+  }
+</style>

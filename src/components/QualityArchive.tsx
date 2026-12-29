@@ -1,0 +1,151 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { SegmentedControl } from './ui/segmented-control-clean';
+import { DocumentReader, Icon, ReportPage, reportUrl } from './DocumentReader';
+import s from './QualityArchive.module.css';
+
+const company = '贵州圣心生物技术有限公司';
+const records = {
+  license: {
+    tab: '生产许可', title: '食品生产许可证', caption: '食品生产许可证 · 副本',
+    file: '/documents/production.png',
+    rows: [
+      ['许可证编号', 'SC10652263011148'],
+      ['生产者', company],
+      ['食品类别', '饮料'],
+      ['发证日期', '2023 年 2 月 6 日'],
+      ['有效期至', '2028 年 2 月 5 日'],
+    ],
+    note: '发证机关为黔东南苗族侗族自治州市场监督管理局。',
+  },
+  business: {
+    tab: '营业执照', title: '营业执照', caption: '营业执照 · 2016 年留存副本',
+    file: '/documents/business.png',
+    rows: [
+      ['信用代码', '91522630322474161J'],
+      ['企业名称', company],
+      ['成立日期', '2014 年 11 月 6 日'],
+      ['副本落款', '2016 年 1 月 28 日'],
+    ],
+    note: '此处展示 2016 年留存的副本。当前登记信息请通过国家企业信用信息公示系统核对。',
+  },
+  artwork: {
+    tab: '作品登记', title: '作品登记证书', caption: '《圣果酶标识图》作品登记证书',
+    file: '/documents/artwork.png',
+    rows: [
+      ['登记号', '国作登字-2022-F-10008583'],
+      ['作品名称', '《圣果酶标识图》'],
+      ['作品类别', '美术作品'],
+      ['著作权人', company],
+      ['登记日期', '2022 年 1 月 13 日'],
+    ],
+    note: '本证书记录的是「圣果酶」标识图的作品著作权登记。',
+  },
+  report: {
+    tab: '检测资料', title: '圣果酶原液检测报告', caption: '检测报告 · 全文 3 页',
+    file: reportUrl,
+    rows: [
+      ['报告编号', 'HC20240614396A'],
+      ['检测机构', '潍坊海润华辰检测技术有限公司'],
+      ['样品生产日', '2024 年 4 月 7 日'],
+      ['签发日期', '2024 年 7 月 3 日'],
+      ['适用范围', '仅对应本次送检样品'],
+    ],
+    note: '报告中的 SOD 活性项目委托广东省微生物分析检测中心完成，该项目不在 CNAS 认可范围内。',
+  },
+  standard: {
+    tab: '执行标准', title: '企业标准引用', caption: '贵州台江 · 生产车间实景',
+    file: '',
+    rows: [
+      ['标准编号', 'Q/SX 0002 S-2024'],
+      ['对应产品', '圣果酶原液'],
+      ['引用来源', '《圣果酶原液生产工艺全解析》第 4 页'],
+    ],
+    note: '目前仅有工艺资料中的编号引用。请以产品包装所标示的执行标准为准，需要标准全文可联系圣心生物。',
+  },
+};
+
+type Archive = keyof typeof records;
+const tabs = (Object.keys(records) as Archive[]).map((key) => ({
+  value: key, label: records[key].tab, controls: 'quality-' + key,
+}));
+
+function currentTab(): Archive {
+  const url = new URL(window.location.href);
+  const key = url.hash.slice(1) || url.searchParams.get('tab');
+  return tabs.find((tab) => tab.value === key)?.value ?? 'license';
+}
+
+export default function QualityArchive({ children }: { children?: ReactNode }) {
+  const [selected, setSelected] = useState<Archive>('license');
+  const [reading, setReading] = useState(false);
+  useEffect(() => {
+    function sync() { setReading(false); setSelected(currentTab()); }
+    sync();
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
+
+  function select(key: Archive) {
+    setSelected(key);
+    const url = new URL(window.location.href);
+    url.hash = '';
+    url.searchParams.set('tab', key);
+    window.history.replaceState(window.history.state, '', url);
+  }
+
+  const active = records[selected];
+  const open = () => setReading(true);
+  return <section className={s.archive} aria-labelledby="quality-title">
+    <header className={s.intro}>
+      <h1 id="quality-title">品质档案</h1>
+      <SegmentedControl className={s.tabs} aria-label="档案类别" kind="tabs" variant="underline"
+        size="lg" fullWidth value={selected} onChange={select} options={tabs} />
+    </header>
+
+    <div className={s.stage}>
+      {children}
+      <div className={s.index} aria-hidden="true">
+        <span>{selected === 'standard' ? '资料引用' : selected === 'report' ? '报告原文' : '证照原图'}</span>
+        <span>0{tabs.findIndex(tab => tab.value === selected) + 1} <i/> 0{tabs.length}</span>
+      </div>
+      {active.file ? <button className={s.preview} onClick={open}
+        aria-label={'放大查看' + active.title} aria-haspopup="dialog" type="button">
+        <span className={s.sheet} key={selected}>
+          {selected === 'report' ? <ReportPage preview /> :
+            <img alt={active.caption} src={active.file.replace('.png','.webp')}/>}
+        </span>
+        <span className={s.caption}>{active.caption}<span className={s.maximize}><Icon name="expand" /></span></span>
+      </button> : <figure className={s.reference}>
+        <img src="/images/workroom.webp" alt="台江生产车间的实景照片"/>
+        <figcaption className={s.caption}>{active.caption}</figcaption>
+      </figure>}
+    </div>
+
+    <div className={s.details}>
+      {tabs.map(({ value, controls, label }) => {
+        const record = records[value];
+        return <section key={value} id={controls} role="tabpanel" aria-label={label}
+          hidden={selected !== value} className={s.record}>
+          <h2>{record.title}</h2>
+          <dl>{record.rows.map(([field, text]) =>
+            <div key={field}><dt>{field}</dt><dd>{text}</dd></div>)}</dl>
+          <p>{record.note}</p>
+          <div className={s.actions}>
+            {record.file && <>
+              <button type="button" className={'cta ' + s.view} onClick={open} aria-haspopup="dialog">
+                查看详情 <Icon name="expand"/>
+              </button>
+              <a href={record.file} className={'cta ' + s.plain}>打开{value === 'report' ? '完整 PDF' : '原图'}</a>
+            </>}
+            <a href={'/contact?intent=report&doc=' + value} className={record.file ? 'text-link' : 'cta'}>咨询{label}</a>
+          </div>
+        </section>;
+      })}
+    </div>
+    {reading && active.file && <DocumentReader title={active.caption} src={active.file} onClose={() => setReading(false)} />}
+  </section>;
+}

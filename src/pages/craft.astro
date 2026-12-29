@@ -1,0 +1,301 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Journey from '../components/Journey';
+import MountainLines from '../components/MountainLines.astro';
+---
+<Layout title="原料与工艺" description="从贵州台江的山林走进陶坛长廊。了解圣果酶原液的果蔬原料，以及从挑选、发酵、窖藏到灌装质检的过程。" image="/images/cellar.webp">
+  <header class="cover">
+    <div class="hills"><MountainLines /></div>
+    <div class="cover-inner wrap">
+      <div class="words">
+        <p class="eyebrow" lang="en">Field to Cellar</p>
+        <h1 aria-label="原料与工艺"><span>原料</span><span><em>与</em>工艺</span></h1>
+        <p class="lede">在贵州台江，果蔬经过初次发酵，<br/>再转入陶坛，静待时间酿出风味。</p>
+      </div>
+
+      <figure class="folio" aria-label="采摘与窖藏实景对照">
+        <div class="dial" data-dial>
+          <svg class="rim" viewBox="-260 -260 520 520" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle r="247" stroke-width=".55" opacity=".75"/>
+            <circle r="232" stroke-width=".8"/>
+            <circle r="242" stroke-width="4" pathLength="180" stroke-dasharray=".16 .84" opacity=".65"/>
+            <circle r="240" stroke-width="8" pathLength="36" stroke-dasharray=".028 .972"/>
+            {[0,90,180,270].map(angle=><path d="M0-253 4-247 0-241 -4-247Z" fill="currentColor" stroke="none" transform={'rotate('+angle+')'}/>)}
+          </svg>
+          <div class="photos">
+            <img class="night" width="1720" height="966" src="/images/vats.webp" alt="窖藏长廊两侧密布黄布封口的陶坛" fetchpriority="high" />
+            <div class="day">
+              <img width="1040" height="780" src="/images/harvest.webp" alt="采摘者背着果篮，在山坡上采摘枝头的红果" fetchpriority="high" />
+            </div>
+          </div>
+          <div class="grip" aria-hidden="true">
+            <svg viewBox="0 0 36 20" width="32" height="20" stroke="currentColor" stroke-width="1.6" fill="none">
+              <path d="M12 3 5 10l7 7m12-14 7 7-7 7"/>
+            </svg>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="55" aria-label="拖动对照山地采摘和陶坛窖藏" />
+        </div>
+        <figcaption>
+          <span>山地采摘</span>
+          <span class="hint">左右拖动</span>
+          <span>陶坛窖藏</span>
+        </figcaption>
+      </figure>
+
+      <nav class="index" aria-label="原料与工艺章节">
+        <a href="#orchard">看四种果实<svg viewBox="0 0 18 22" width="18" height="22" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M9 1v19M2 13l7 7 7-7"/></svg></a>
+        <a href="#cellar">走进发酵工艺<svg viewBox="0 0 18 22" width="18" height="22" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M9 1v19M2 13l7 7 7-7"/></svg></a>
+      </nav>
+    </div>
+  </header>
+
+  <Journey client:visible={{rootMargin:'300px'}} />
+
+  <section class="after">
+    <a class="wrap next" href="/product" aria-label="认识圣果酶原液">
+      <div data-reveal>
+        <p class="eyebrow" lang="en">The Drink</p>
+        <h2>圣果酶原液</h2>
+        <p class="more">从原料到瓶身，认识这瓶植物 SOD 发酵饮品。</p>
+      </div>
+      <span class="arrow" aria-hidden="true">
+        <svg class="ticks" viewBox="0 0 200 200" fill="none" stroke="currentColor">
+          <circle cx="100" cy="100" r="92" pathLength="100" stroke-width="7" stroke-dasharray=".135 .865"/>
+          <circle cx="100" cy="100" r="83" stroke-width=".75"/>
+        </svg>
+        <svg class="tip" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M16 84 82 18M18 18H82V82"/>
+        </svg>
+      </span>
+    </a>
+  </section>
+</Layout>
+
+<script>
+  const dial = document.querySelector<HTMLElement>('[data-dial]')!;
+  const slider = dial.querySelector('input')!;
+  function updateDial() {
+    const amount = slider.valueAsNumber;
+    dial.style.setProperty('--craft-split', amount+'%');
+    slider.setAttribute('aria-valuetext', '山地采摘 '+amount+'%，陶坛窖藏 '+(100-amount)+'%');
+  }
+  updateDial();
+  dial.classList.add('ready');
+  // A touch on a native range can change its value before a vertical scroll begins.
+  // Wait for horizontal intent or a tap, preserving the split on scroll.
+  let touch: { x:number; y:number; previous:string } | undefined;
+  function reveal() {
+    if (touch) return;
+    dial.classList.add('engaged');
+    updateDial();
+  }
+  slider.addEventListener('pointerdown', e => {
+    if (e.isPrimary && e.pointerType==='touch') touch={x:e.clientX,y:e.clientY,previous:slider.value};
+  });
+  slider.addEventListener('pointermove', e => {
+    if (!touch || !e.isPrimary || Math.abs(e.clientX-touch.x) <= Math.max(6,Math.abs(e.clientY-touch.y))) return;
+    touch=undefined;
+    reveal();
+  });
+  slider.addEventListener('pointercancel', () => {
+    if (touch) slider.value=touch.previous;
+    touch=undefined;
+  });
+  slider.addEventListener('pointerup', () => {
+    touch=undefined;
+    reveal();
+  });
+  slider.addEventListener('input', reveal);
+</script>
+
+<style>
+  .cover {
+    --metal:#efca8a;
+    isolation:isolate;
+    position:relative;
+    overflow:hidden;
+    color:var(--paper);
+    background:radial-gradient(ellipse at 74% 50%,#543351 0%,transparent 63%),#291630;
+  }
+  .hills { position:absolute; inset:0; z-index:-1; opacity:.48; pointer-events:none; }
+  .cover-inner {
+    display:grid;
+    align-content:center;
+    grid-template-columns:1fr min(41vw,68svh,720px);
+    grid-template-rows:auto auto;
+    row-gap:clamp(28px,5svh,72px);
+    min-height:clamp(600px,calc(100svh - var(--header)),1100px);
+    padding:clamp(56px,7svh,88px) clamp(52px,8.7vw,160px) clamp(52px,6svh,80px);
+  }
+  .words { align-self:end; }
+  .eyebrow {
+    color:var(--metal);
+    display:flex;
+    gap:1.1em;
+    align-items:center;
+    font:italic 400 clamp(19px,1.55vw,28px)/1.35 Georgia,'Times New Roman',serif;
+    letter-spacing:.025em;
+  }
+  .eyebrow::before { content:''; display:inline-block; width:clamp(42px,3.6vw,64px); height:1px; background:currentColor; }
+  h1 { font-weight:500; font-size:clamp(86px,min(9.35vw,15.9svh),164px); line-height:1.02; letter-spacing:.065em; margin-block:.21em .31em; }
+  h1 span { display:block; width:fit-content; }
+  h1 span+span { margin:.045em 0 0 .64em; }
+  h1 em { display:inline-block; vertical-align:middle; color:var(--metal); font-size:.46em; font-style:normal; margin-right:.55em; }
+  .lede,.more { font-size:clamp(16px,1.22vw,22px); line-height:1.93; letter-spacing:.04em; }
+  .lede { color:#ede3de; }
+  .index { display:flex; align-items:start; gap:clamp(26px,3.9vw,74px); }
+  .index a {
+    display:flex;
+    align-items:center;
+    gap:clamp(14px,1.5vw,26px);
+    font-size:clamp(16px,1.17vw,20px);
+    padding:10px 0 12px;
+    min-height:48px;
+    font-weight:500;
+    border-bottom:1px solid #e7c79291;
+    transition:border-color .23s,color .23s;
+  }
+  .index svg { color:var(--metal); transition:transform .34s var(--ease); }
+  .index a:hover { border-color:var(--paper); color:var(--metal); }
+  .index a:hover svg { transform:translateY(3px); }
+
+  .folio { grid-area:1 / 2 / 3; width:100%; align-self:center; margin-top:1%; }
+  .dial { --craft-split:55%; position:relative; aspect-ratio:1; isolation:isolate; }
+  .rim { position:absolute; width:115%; inset:-7.5%; color:var(--metal); pointer-events:none; }
+  .photos, .photos img, .day { position:absolute; inset:0; width:100%; height:100%; }
+  .photos { border-radius:50%; overflow:hidden; background:#42283f; box-shadow:0 1.5vw 5vw #15091e50; }
+  .photos img { object-fit:cover; }
+  .day { clip-path:inset(0 calc(100% - var(--craft-split)) 0 0); }
+  .day img { object-position:right center; }
+  .day::after { content:''; position:absolute; inset:0 auto 0 var(--craft-split); border-left:2px solid #fff5dd; transform:translateX(-2px); }
+  .grip,.dial input {
+    display:none;
+    position:absolute;
+    top:50%;
+    left:var(--craft-split);
+    transform:translate(-50%,-50%);
+  }
+  .grip {
+    color:var(--plum);
+    width:clamp(46px,4.1vw,70px);
+    aspect-ratio:1;
+    border-radius:50%;
+    background:var(--paper);
+    box-shadow:0 3px 19px #28113255;
+    place-items:center;
+    transition:background .25s;
+  }
+  .grip svg { width:58%; transition:transform .35s var(--ease); }
+  .dial input {
+    appearance:none;
+    margin:0;
+    left:50%;
+    width:100%;
+    height:100%;
+    opacity:0;
+    cursor:ew-resize;
+    touch-action:pan-y pinch-zoom;
+    clip-path:circle(50%);
+  }
+  .dial input::-webkit-slider-thumb { appearance:none; width:2px; height:100%; }
+  .dial input::-moz-range-thumb { appearance:none; width:2px; height:100%; border:0; }
+  .dial.ready :is(.grip,input) { display:grid; }
+  .dial:focus-within .grip { outline:2px solid var(--plum); outline-offset:-5px; }
+  .dial:has(input:active) .grip { background:var(--metal); }
+  .dial:has(input:hover) .grip svg { transform:scaleX(1.23); }
+  figcaption {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:2.6%;
+    white-space:nowrap;
+    margin-top:10%;
+    text-align:center;
+    font-size:clamp(14px,1vw,18px);
+    letter-spacing:.14em;
+    font-weight:450;
+  }
+  .hint { display:none; gap:1em; align-items:center; color:var(--metal); font-size:.88em; }
+  .dial.ready + figcaption .hint { display:inline-flex; }
+  .hint::before,.hint::after { content:''; width:clamp(25px,3.9vw,80px); height:1px; background:#ddb87a7f; }
+  @property --craft-split { syntax:'<percentage>'; inherits:true; initial-value:55%; }
+  @media (prefers-reduced-motion:no-preference) {
+    .dial.ready:not(.engaged) { animation:reveal-cellar 1.7s var(--ease); }
+    .rim { animation:index-dial 1.5s var(--ease); }
+    .words>*:not(h1), h1 span, .index { animation:drift .86s var(--ease) backwards; }
+    h1 span { animation-delay:.05s; }
+    h1 span+span { animation-delay:.14s; }
+    .words .lede { animation-delay:.22s; }
+    .index { animation-delay:.29s; }
+  }
+  @keyframes reveal-cellar { from { --craft-split:82%; } }
+  @keyframes index-dial { from { transform:rotate(-29deg); opacity:0; } }
+  @keyframes drift { from { opacity:.2; transform:translateY(24px); } }
+
+  .after { --metal:#87551c; }
+  .next {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:4%;
+    padding-block:clamp(80px,9vw,172px);
+    color:var(--plum);
+  }
+  .next:focus-visible { outline-offset:-6px; }
+  h2 { font-size:clamp(52px,6.7vw,116px); font-weight:500; line-height:1.25; margin:.25em 0; }
+  .more { color:var(--muted); }
+  .arrow { position:relative; width:clamp(155px,14vw,245px); aspect-ratio:1; }
+  .arrow svg { position:absolute; inset:0; width:100%; height:100%; transition:transform .85s var(--ease); }
+  .arrow .ticks { color:var(--gold); }
+  .arrow .tip { width:46%; height:46%; inset:27%; }
+  .next:is(:hover,:focus-visible) .ticks { transform:rotate(36deg); }
+  .next:is(:hover,:focus-visible) .tip { transform:rotate(45deg); }
+
+  @media (min-width:961px) and (max-height:810px) {
+    .cover-inner { grid-template-columns:1fr min(41vw,64svh); padding-block:6svh; }
+  }
+  @media (max-width:960px) {
+    .cover-inner { padding-inline:6%; grid-template-columns:1fr 41vw; min-height:610px; }
+    h1 { font-size:9.8vw; }
+    .index { gap:24px; }
+    .index a { gap:12px; }
+    figcaption { margin-top:13%; font-size:13px; }
+    .hint { gap:8px; }
+    .hint::before,.hint::after { width:3vw; }
+  }
+  @media (max-width:740px) {
+    .cover-inner {
+      grid-template-columns:100%;
+      grid-template-rows:auto auto auto;
+      justify-items:center;
+      padding:clamp(30px,5.1svh,60px) var(--gutter) clamp(28px,4.8svh,52px);
+      row-gap:clamp(20px,3.3svh,32px);
+    }
+    .words { text-align:center; }
+    .words .eyebrow { justify-content:center; font-size:17px; }
+    .words .eyebrow::after { content:''; display:inline-block; width:42px; height:1px; background:currentColor; }
+    h1 { font-size:clamp(42px,11.8vw,72px); letter-spacing:.07em; margin:.37em 0 .36em; }
+    h1 span { display:inline; }
+    h1 span+span { margin:0; }
+    h1 em { margin:0 .3em; font-size:.68em; vertical-align:6%; }
+    .lede { font-size:clamp(14px,3.9vw,17px); line-height:1.75; }
+    .folio { grid-area:auto; width:clamp(242px,min(76vw,38svh),435px); margin-top:4.8%; }
+    .hint::before,.hint::after { width:clamp(20px,7vw,46px); }
+    figcaption { margin-top:12%; }
+    .index { justify-content:center; gap:clamp(20px,6vw,40px); }
+    .index a { padding-block:6px 9px; font-size:clamp(14px,4vw,17px); }
+    .index a svg { width:16px; }
+    .hills { opacity:.36; }
+    .next { display:grid; grid-template-columns:1fr auto; padding-block:68px; gap:10px; }
+    .next .eyebrow { font-size:17px; }
+    .next .eyebrow::before { width:30px; }
+    h2 { font-size:clamp(34px,8.8vw,60px); }
+    .more { font-size:15px; }
+    .arrow { width:clamp(73px,21vw,120px); }
+  }
+  @media (max-width:740px) and (max-height:700px) {
+    .cover-inner { min-height:calc(100svh - var(--header)); padding-block:22px; row-gap:15px; }
+    .folio { width:clamp(222px,min(74vw,36svh),270px); }
+    h1 { margin-block:.28em; }
+  }
+</style>

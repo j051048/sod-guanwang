@@ -1,0 +1,190 @@
+---
+const photos = [
+  { image:'exchange', title:'走进实验室', alt:'团队在华东理工大学生物反应器工程国家重点实验室前合影', copy:'创始人曾到华东理工大学学习植物 SOD 的应用与分析检测。照片拍摄于生物反应器工程国家重点实验室门前。' },
+  { image:'discussion', title:'一场技术交流', alt:'与会人员围绕会议桌讨论，前方显示研究报告', copy:'讨论从原料延伸到配方。回到台江，研发团队将不同果蔬配成小样，比较风味，观察样品的稳定性。' },
+  { image:'workroom', title:'果蔬进车间', alt:'生产车间内的不锈钢操作台与观察窗', copy:'刺梨、猕猴桃、杨梅和桑椹是果实原料，卷心菜、西兰花和西芹也在配方中。果蔬经过挑选、清洗与预处理，再进入发酵环节。' },
+  { image:'vats', title:'陶坛里的第二次发酵', alt:'窖藏车间里，盖着黄色封布的陶坛沿着长廊排列', copy:'初次发酵完成后，果蔬原液转入陶坛，继续发酵与窖藏。走过窖藏室的长廊，两侧一排排陶坛都覆着金黄色的封布。' },
+  { image:'workshop', title:'在灌装线上', alt:'身着绿色工作服的车间员工围在灌装设备旁', copy:'原液从陶坛出来，还要经过过滤、调配和均质。工人们在生产线上完成灌装，成品随后进入检验环节。' },
+];
+---
+<section class="album" id="album" aria-labelledby="album-heading">
+  <div class="wrap">
+    <div class="topline">
+      <div>
+        <p class="kicker">圣心影像 <span lang="en">II　Photo Journal</span></p>
+        <h2 id="album-heading">从研发到生产</h2>
+      </div>
+      <div class="controls">
+        <span class="count" aria-live="polite"><span data-current>01 – 02</span><i>/</i>{String(photos.length).padStart(2,'0')}</span>
+        <button type="button" data-prev aria-label="上一张企业照片" aria-disabled="true"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M31 10H2L12 1M2 10L12 19"/></svg></button>
+        <button type="button" data-next aria-label="下一张企业照片"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10H30L20 1M30 10L20 19"/></svg></button>
+      </div>
+    </div>
+    <div class="film" data-film tabindex="0" role="group" aria-label="企业影集">
+      {photos.map((photo,i)=>
+        <figure>
+          <button type="button" class="photo" aria-haspopup="dialog" aria-label={'放大查看'+photo.title}>
+            <img src={'/images/'+photo.image+'.webp'} alt={photo.alt} loading="lazy" decoding="async" />
+            <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11V4h7m6 0h7v7M4 17v7h7m6 0h7v-7"/></svg>
+          </button>
+          <figcaption>
+            <span class="counter">0{i+1}</span>
+            <div><h3>{photo.title}</h3><p>{photo.copy}</p></div>
+          </figcaption>
+        </figure>
+      )}
+    </div>
+    <div class="album-foot">
+      <div class="track" aria-hidden="true"><i></i></div>
+      <a class="text-link" href="/craft">细看原料与工艺</a>
+    </div>
+  </div>
+  <dialog id="album-preview" aria-labelledby="preview-caption">
+    <button type="button" class="close" aria-label="关闭大图" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M21 3L3 21"/></svg>
+    </button>
+    <div class="preview-photo"></div>
+    <div class="reading">
+      <p id="preview-caption" aria-live="polite"></p>
+      <div class="controls">
+        <button type="button" data-back aria-label="上一幅大图"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M31 10H2L12 1M2 10L12 19"/></svg></button>
+        <span data-number></span>
+        <button type="button" data-forward aria-label="下一幅大图"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10H30L20 1M30 10L20 19"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+</section>
+<script>
+  const film = document.querySelector<HTMLElement>('[data-film]')!;
+  const items = [...film.querySelectorAll('figure')];
+  const counter = document.querySelector<HTMLElement>('[data-current]')!;
+  const prev = document.querySelector<HTMLButtonElement>('[data-prev]')!;
+  const next = document.querySelector<HTMLButtonElement>('[data-next]')!;
+  const motionOff = matchMedia('(prefers-reduced-motion:reduce)');
+  const single = matchMedia('(max-width:760px)');
+  const track = document.querySelector<HTMLElement>('.album-foot .track')!;
+  const last = () => items.length - (single.matches?1:2);
+  let selected=0;
+  let destination:number | null=null;
+  const offset = (i:number) => items[i].offsetLeft - items[0].offsetLeft;
+  function show(i:number){
+    destination = Math.min(last(),Math.max(i,0));
+    film.scrollTo({left:offset(destination),behavior:motionOff.matches?'instant':'smooth'});
+  }
+  function update(){
+    let i=0;
+    while(i<last() && film.scrollLeft>(offset(i)+offset(i+1))/2) i++;
+    selected=i;
+    const label=String(i+1).padStart(2,'0')+(single.matches?'':' – '+String(i+2).padStart(2,'0'));
+    if(counter.textContent!==label) counter.textContent=label;
+    prev.setAttribute('aria-disabled',String(i===0));
+    next.setAttribute('aria-disabled',String(i===last()));
+    track.style.setProperty('--read',String((i+items.length-last())/items.length));
+  }
+  prev.addEventListener('click',()=>show((destination??selected)-1));
+  next.addEventListener('click',()=>show((destination??selected)+1));
+  film.addEventListener('keydown',e=>{
+    const pos=destination??selected;
+    const keys:Record<string,number>={ArrowLeft:pos-1,ArrowRight:pos+1,Home:0,End:last()};
+    if(Object.hasOwn(keys,e.key)){e.preventDefault();show(keys[e.key])}
+  });
+  film.addEventListener('scroll',update,{passive:true});
+  for(const event of ['scrollend','pointerdown','wheel']) film.addEventListener(event,()=>destination=null,{passive:true});
+  new ResizeObserver(()=>{destination=null;update()}).observe(film);
+  update();
+  const preview = document.querySelector<HTMLDialogElement>('#album-preview')!;
+  let viewing=0;
+  const back = preview.querySelector<HTMLButtonElement>('[data-back]')!;
+  const forward = preview.querySelector<HTMLButtonElement>('[data-forward]')!;
+  function display(i:number){
+    if(i<0 || i>=items.length) return;
+    viewing=i;
+    const image = items[viewing].querySelector('img')!;
+    const enlarged = image.cloneNode(true) as HTMLImageElement;
+    enlarged.loading='eager';
+    preview.querySelector('.preview-photo')!.replaceChildren(enlarged);
+    preview.querySelector('p')!.textContent=image.alt;
+    preview.querySelector('[data-number]')!.textContent=(i+1)+' / '+items.length;
+    back.setAttribute('aria-disabled',String(!i));
+    forward.setAttribute('aria-disabled',String(i===items.length-1));
+  }
+  items.forEach((item,i)=>item.querySelector('button')!.addEventListener('click',()=>{
+    display(i);
+    preview.showModal();
+  }));
+  back.addEventListener('click',()=>display(viewing-1));
+  forward.addEventListener('click',()=>display(viewing+1));
+  preview.addEventListener('keydown',event=>{
+    if(!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    display(viewing+(event.key==='ArrowLeft'?-1:1));
+  });
+  preview.addEventListener('close',()=>{
+    if(viewing<selected || viewing>selected+(single.matches?0:1)) show(viewing);
+    items[viewing].querySelector('button')!.focus({preventScroll:true});
+  });
+  preview.querySelector('.close')!.addEventListener('click',()=>preview.close());
+  preview.addEventListener('click',e=>{if(e.target===preview) preview.close()});
+</script>
+<style>
+  .album{overflow:clip;background:#29182f;color:var(--paper);padding-block:clamp(60px,6.8vw,124px)}
+  .topline,.controls,figcaption{display:flex;align-items:center;gap:20px}
+  .topline{align-items:end;justify-content:space-between;margin-bottom:clamp(26px,3.1vw,55px)}
+  .kicker,.kicker span{display:flex;align-items:center;gap:clamp(10px,1.25vw,18px)}
+  .kicker{font-size:clamp(14px,1.07vw,19px);color:#e6c994;letter-spacing:.15em;margin-bottom:1.3em}
+  .kicker span{font:italic 1.12em/1.25 var(--roman);letter-spacing:.04em}
+  .kicker span::before {content:'';width:clamp(22px,3.2vw,58px);height:1px;background:currentColor;opacity:.7}
+  h2{font-size:clamp(38px,4.1vw,78px)}
+  .controls{gap:clamp(8px,1vw,20px);color:var(--paper);margin-bottom:6px}
+  .controls button{width:clamp(46px,3.9vw,66px);aspect-ratio:1;display:grid;place-items:center;transition:background .3s,color .3s;border-radius:50%;border:1px solid #a49286}
+  .controls button[aria-disabled=true]{opacity:.4;cursor:default}
+  .controls button[aria-disabled=false]:hover{background:var(--paper);color:var(--plum)}
+  .controls svg{fill:none;stroke:currentColor;stroke-width:1.4;width:48%}
+  .count{font-size:clamp(16px,1.3vw,23px);font-variant-numeric:tabular-nums;margin-right:14px}
+  i{margin:0 14px;font-style:normal;opacity:.5}
+  .film{--size:calc((100% - var(--gap))/2);--gap:clamp(24px,3.2vw,62px);display:flex;gap:var(--gap);position:relative;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .film::-webkit-scrollbar{display:none}
+  figure{flex:0 0 var(--size);scroll-snap-align:start;min-width:0}
+  .photo{display:block;position:relative;width:100%;background:#dfd7c6;overflow:hidden;aspect-ratio:1.5;cursor:zoom-in}
+  .photo:focus-visible{outline-offset:-4px;outline:3px solid #eac886}
+  .photo svg,.close{position:absolute;right:14px;top:14px;background:#231e25ad;border-radius:50%;color:white;width:44px;height:44px;display:grid;place-items:center;z-index:2}
+  .photo svg,.close svg{fill:none;stroke:currentColor;stroke-width:1.45;padding:11px}
+  dialog{padding:0;border:0;overflow:auto;width:fit-content;max-width:94vw;max-height:95dvh;background:#201d23;color:white}
+  dialog::backdrop{background:#171019de}
+  dialog[open]{animation:albumOpen .3s var(--ease)}
+  @keyframes albumOpen{from{opacity:0;transform:scale(.98)}}
+  .preview-photo :global(img){max-width:94vw;max-height:calc(94svh - 130px);height:auto;width:auto;object-fit:contain;margin:auto;animation:albumOpen .35s var(--ease)}
+  .reading{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;gap:20px}
+  .reading .controls{margin:0;gap:10px}
+  .reading button{width:44px}
+  .reading span{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:48px;text-align:center}
+  dialog p{font-size:15px}
+  img{width:100%;height:100%;object-fit:cover;transition:transform .85s var(--ease)}
+  figure:last-of-type img{object-position:50% 50%}
+  .photo:hover img{transform:scale(1.035)}
+  figcaption{align-items:baseline;margin-top:clamp(18px,2vw,36px);gap:clamp(14px,1.4vw,28px)}
+  figcaption .counter{color:#e7c489;font:italic 400 clamp(24px,2vw,36px)/1.25 var(--roman)}
+  h3{font-size:clamp(26px,2.25vw,40px)}
+  figcaption p{font-size:clamp(16px,1.2vw,21px);line-height:1.95;max-width:36em;color:#dcd2dd;margin-top:.8em}
+  .album-foot{display:flex;gap:5vw;align-items:center;margin-top:clamp(22px,2.8vw,50px)}
+  .track{flex:1;position:relative;height:1px;background:#fff3}
+  .track i{position:absolute;inset:0;background:#f2d19b;opacity:1;margin:0;transform-origin:left;transform:scaleX(var(--read,.4));transition:transform .52s var(--ease)}
+  .text-link{color:#ecd3a9}
+  @media(max-width:760px){
+    .album{padding-block:56px}.film{--size:100%;--gap:16px}
+    h2{font-size:clamp(26px,7.5vw,39px)}
+    .count{display:none}
+    .controls{margin:0;gap:6px}.controls button{width:42px}
+    .topline{gap:4px;align-items:flex-end;position:relative}.kicker{font-size:13px;position:absolute;top:0;white-space:nowrap}
+    .topline>div:first-child{padding-top:40px}
+    .photo{aspect-ratio:1.32}
+    .counter{display:none}
+    figcaption{margin-top:22px}
+    h3{font-size:25px}
+    figcaption p{font-size:16px;line-height:1.8}
+    .reading{flex-direction:column;padding:14px 20px;gap:10px}
+    .reading p{font-size:14px}
+    .reading .controls{gap:16px}
+  }
+  @media(scripting:none){.controls,.photo svg,.track{display:none}.film{flex-wrap:wrap;margin:0}.film figure{flex-basis:100%}.photo{cursor:auto}}
+</style>

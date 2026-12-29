@@ -1,0 +1,78 @@
+.reader {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: #1c1620;
+  color: var(--paper);
+  overflow: hidden;
+}
+.reader[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  animation: enter .26s var(--ease);
+}
+.reader::backdrop { background: #161018; }
+.top, .toolbar, .top a, .reader button, .toolbar > div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.top {
+  padding: 13px 3.2vw;
+  gap: 2vw;
+  border-bottom: 1px solid #f8f5ef2a;
+}
+.top h2 { font-size: clamp(18px,1.6vw,28px); margin-right: auto; }
+.top a { font-size: 15px; color: #ebcf9c; gap: .3em; min-height: 44px; white-space: nowrap; }
+.top a svg { width: 17px; }
+.reader button { min-width: 44px; height: 44px; border-radius: 50%; }
+.reader button:disabled { opacity: .35; }
+.reader button:enabled:hover, .close { background: #ffffff14; }
+.reader .close:hover { background: #ffffff2c; }
+.viewport {
+  min-width: 0;
+  overflow: hidden;
+  background: #28232c;
+  user-select: none;
+  cursor: grab;
+}
+.viewport[data-scale="100"] { cursor: zoom-in; }
+.viewport:active { cursor: grabbing; }
+.viewport img {
+  display: block;
+  max-width: 96%;
+  max-height: 94%;
+  width: auto;
+  height: auto;
+  flex-shrink: 0;
+  box-shadow: 0 12px 36px #0b050d66;
+  object-fit: contain;
+  animation: zoom .4s var(--ease);
+}
+.toolbar { gap: 24px; padding: 12px 0 max(12px,env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
+.toolbar > div { gap: 8px; }
+.toolbar p { color: #d3c8d8; font-size: 14px; }
+.toolbar .percent { width: 4em; border-radius: 4px; }
+.paging span { min-width: 46px; text-align: center; }
+.paging { border-right: 1px solid #ffffff38; padding-right: 24px; }
+.message { font-size: 15px; }
+@keyframes enter { from { opacity: .4 } }
+@keyframes zoom { from { transform: scale(.94); opacity: .4 } }
+@media (max-width: 680px) {
+  .top { gap: 10px; padding: 8px 3vw 8px 4vw; }
+  .top h2 { font-size: 16px; }
+  .top a { font-size: 13px; }
+  .toolbar, .toolbar > div { gap: 2px; }
+  .toolbar p { display: none; }
+  .paging { padding-right: 4px; margin-right: 3px; }
+  .toolbar { font-size: 14px; }
+  .viewport img { max-width: 100%; max-height: 100%; }
+}
+@media(max-height: 540px) {
+  .top, .toolbar { padding-block: 3px; }
+}

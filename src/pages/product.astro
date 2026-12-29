@@ -1,0 +1,268 @@
+---
+import BottleStudy from '../components/BottleStudy.astro';
+import Layout from '../layouts/Layout.astro';
+
+const names = ['Chestnut rose', 'Kiwifruit', 'Chinese bayberry', 'Mulberry'];
+const fruits = [
+  { name: '刺梨', image: 'rose-branch', detail: '金黄的果实藏在叶间，细刺从果皮上探出来。' },
+  { name: '猕猴桃', image: 'kiwi', detail: '切开褐色绒皮，细小的黑籽在绿色果肉中围成一圈。' },
+  { name: '杨梅', image: 'bayberry', detail: '拨开新绿的叶片，一粒粒红紫的果肉紧紧挨在一起。' },
+  { name: '桑椹', image: 'mulberry', detail: '一串串桑椹挂在枝头，红与紫深浅相间。' },
+];
+
+const questions = [
+  {
+    title: '除了这四种果实，还有哪些原料？',
+    content: '圣果酶原液还用到了卷心菜、西兰花、西芹和甜叶菊叶等。完整配料和排列顺序请查看所购产品的包装标签。',
+  },
+  {
+    title: '果蔬是怎样酿成原液的？',
+    content: '果蔬经过挑选、清洗和预处理后，先进行初次发酵，再转入陶坛继续发酵与窖藏。发酵完成后，还要经过过滤、调配、均质、灌装与检验。',
+    href: '/craft', link: '走进发酵工艺',
+  },
+  {
+    title: 'SOD 指什么？在哪里可以了解检测资料？',
+    content: 'SOD 是超氧化物歧化酶的英文缩写。您可以在品质档案中查询送检信息。检测结果只对应送检样品，不能据此推断饮用效果。',
+    href: '/quality?tab=report', link: '查阅送检报告',
+  },
+  {
+    title: '怎样确认规格、保质期和贮存方式？',
+    content: '请核对实物标签上的净含量、生产日期、保质期和贮存条件。购买前如需确认具体包装规格，欢迎告诉我们您的需求。',
+    href: '/contact?intent=product', link: '咨询产品规格',
+  },
+  {
+    title: '收到产品后有疑问，如何联系售后？',
+    content: '请保留产品包装与购买凭证，并提供购买渠道、产品生产日期或批号，方便我们核对。',
+    href: '/contact?intent=support', link: '联系售后',
+  },
+];
+---
+
+<Layout title="圣果酶原液" image="/images/forest-bottle.webp" description="来自贵州台江的植物 SOD 发酵饮品。转动瓶身、探索山野果实，了解圣果酶原液的果蔬配料、陶坛发酵工艺及检测资料。">
+  <article class="product">
+    <header class="intro">
+      <div class="wrap cover-grid">
+        <div class="foreword">
+          <p class="eyebrow">植物 SOD 发酵饮品</p>
+          <h1>圣果酶原液</h1>
+          <p class="summary">取刺梨、猕猴桃、杨梅、桑椹等果蔬，<br/>在贵州台江的陶坛里，静待发酵。</p>
+          <div class="actions">
+            <a href="/contact?intent=product" class="cta">咨询产品 <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+            <a href="/quality?tab=report" class="text-link">查阅检测报告</a>
+          </div>
+        </div>
+        <div class="studio">
+          <svg class="dial" viewBox="0 0 460 460" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle cx="230" cy="230" r="208" stroke-width=".6"/>
+            <circle cx="230" cy="230" r="222" pathLength="180" stroke-dasharray=".15 .85" stroke-width="5"/>
+            <path d="m22 222 7 8-7 8-7-8Zm416 0 7 8-7 8-7-8Z" fill="currentColor"/>
+          </svg>
+          <BottleStudy />
+        </div>
+      </div>
+      <a class="guide" href="#botanicals">展开果谱<span aria-hidden="true">↓</span></a>
+    </header>
+    <section class="botanicals" id="botanicals" aria-labelledby="ingredients">
+      <div class="wrap folio">
+        <header>
+          <p class="eyebrow" lang="en">THE FRUIT COLLECTION</p>
+          <h2 id="ingredients">山野四果</h2>
+        </header>
+        <fieldset>
+          <legend>选看原液中的四种果实</legend>
+          {fruits.map((fruit,index)=>(
+            <>
+              <input id={'fruit-'+fruit.image} type="radio" name="fruit" checked={index===0} value={fruit.image}/>
+              <label for={'fruit-'+fruit.image}>
+                <i>0{index+1}</i>{fruit.name}<small lang="en">{names[index]}</small>
+                <svg viewBox="0 0 28 22" width="27" height="20" stroke="currentColor" fill="none" aria-hidden="true"><path d="M0 11h27M17 1l10 10-10 10"/></svg>
+              </label>
+              <figure>
+                <div class="lens">
+                  <img src={'/images/'+fruit.image+'.webp'} alt={fruit.name} loading="lazy" />
+                </div>
+                <figcaption>{fruit.detail}</figcaption>
+              </figure>
+            </>
+          ))}
+        </fieldset>
+        <a href="/craft" class="text-link">了解原料与工艺</a>
+      </div>
+    </section>
+    <section class="proof">
+      <div class="proof-image"><img src="/images/cellar.webp" alt="从成排陶坛间看向窖藏室深处" loading="lazy"/></div>
+      <div class="evidence" data-reveal>
+        <p class="eyebrow" lang="en">ORIGIN &amp; QUALITY</p>
+        <h2>从陶坛到瓶身</h2>
+        <p>果蔬初次发酵后，转入陶坛继续发酵与窖藏。原液经过过滤、调配与均质，再灌装、检验。</p>
+        <a href="/craft#cellar" class="text-link">走进五道工艺</a>
+        <a href="/quality?tab=license" class="text-link">查看食品生产许可证</a>
+      </div>
+    </section>
+    <section class="wrap questions" aria-labelledby="product-questions" data-reveal>
+      <div class="inquiry">
+        <h2 id="product-questions">关于这瓶原液</h2>
+        <a class="text-link" href="/contact?intent=product">咨询产品</a>
+      </div>
+      <div class="answers">
+        {questions.map((question, index) => (
+          <details open={index === 0}>
+            <summary>{question.title}</summary>
+            <div>
+              <p>{question.content}</p>
+              {question.href && <a class="text-link" href={question.href}>{question.link}</a>}
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .product{--rule:var(--line);color:var(--plum)}
+  .intro{isolation:isolate;position:relative;overflow:hidden;background:#fcf9f2;border-top:1px solid #301a3512}
+  .intro::before{content:"";position:absolute;inset:0;background:url('/images/etching.webp') center bottom / 100% 100% no-repeat;opacity:.59;z-index:-1}
+  .cover-grid{position:relative;min-height:clamp(640px,calc(100svh - var(--header)),1080px);display:grid;grid-template-columns:50% 50%;align-items:center}
+  .foreword{padding:3vw 0 7.5vw 2.3vw;animation:arrive .95s var(--ease)}
+  .eyebrow{font:550 clamp(14px,1.02vw,20px)/1.6 var(--sans);letter-spacing:.18em;display:flex;align-items:center;gap:18px;color:#85592b}
+  .eyebrow::before{content:'';width:3.3em;height:1px;background:currentColor}
+  .eyebrow[lang]{font:400 clamp(13px,1vw,18px)/1.45 var(--roman);letter-spacing:.2em}
+  h1{margin:.28em 0 .35em -.04em;font:500 clamp(56px,6.85vw,125px)/1.22 var(--serif);letter-spacing:.025em;white-space:nowrap}
+  .summary,.evidence>p:not(.eyebrow){font-size:clamp(17px,1.33vw,23px);line-height:1.95;letter-spacing:.03em;color:#4d424d}
+  .actions{display:flex;align-items:center;gap:clamp(24px,2.8vw,58px);margin-top:clamp(32px,3.4vw,64px)}
+  .actions .text-link{gap:1.1em}
+  .actions svg{transition:transform .35s var(--ease)}
+  .actions a:hover svg{transform:translate(3px,-3px)}
+  .studio{position:relative;height:min(80svh,900px);min-height:535px;margin-right:1.8vw;color:#351633;filter:drop-shadow(0 0 8px #fff6e940)}
+  .dial{position:absolute;top:45%;left:50%;translate:-50% -50%;width:min(40vw,69svh,720px);color:#aa723f;opacity:.58;pointer-events:none;animation:bloom .92s var(--ease) backwards}
+  @keyframes bloom{from{scale:.83;opacity:0}}
+  .guide{position:absolute;bottom:8%;left:max(7.6vw,calc((100vw - 1820px)/2 + var(--gutter) + 2.3vw));display:flex;align-items:center;gap:14px;font-size:15px;letter-spacing:.13em}
+  .guide span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #48205270;border-radius:50%;transition:transform .4s var(--ease)}
+  .guide:hover span{transform:translateY(5px)}
+  .botanicals{--tone:#273b2e;background-color:var(--tone);color:var(--paper);transition:background-color .72s var(--ease);isolation:isolate;overflow:hidden}
+  .botanicals:has(#fruit-kiwi:checked){--tone:#3d4723}
+  .botanicals:has(#fruit-bayberry:checked){--tone:#59252e}
+  .botanicals:has(#fruit-mulberry:checked){--tone:#321f43}
+  .folio{position:relative;padding-block:clamp(86px,8vw,160px);padding-left:clamp(60px,8vw,162px);background:radial-gradient(ellipse at 77% 32%,#f6dcad26,transparent 55%)}
+  .folio header,.folio fieldset{width:42%}
+  .folio .eyebrow{color:#ecca96}
+  h2{font-size:clamp(38px,4.3vw,88px);line-height:1.28;font-weight:500;letter-spacing:.025em}
+  .folio h2,.evidence h2{margin-top:.42em}
+  fieldset{margin:clamp(36px,3vw,60px) 0 40px;padding:0;border:0;border-top:1px solid #fffae742;min-width:0}
+  input,legend{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  label{display:flex;align-items:center;cursor:pointer;padding:.6em .2em .6em 0;font:480 clamp(23px,2.12vw,40px)/1.45 var(--serif);gap:.9em;border-bottom:1px solid #fffae742;color:#efe9e0b8;transition:color .25s,padding .5s var(--ease)}
+  label i,label small{font:italic .57em/1.2 var(--roman)}
+  label small{font-style:normal;letter-spacing:.025em;margin-left:auto}
+  label svg{opacity:0;transition:opacity .3s,transform .48s var(--ease);transform:translateX(-12px)}
+  label:hover,input:checked+label{color:#ffdda6;padding-left:.4em}
+  input:checked+label svg{opacity:1;transform:none}
+  input:focus-visible+label{outline:1px solid currentColor;outline-offset:3px}
+  figure{position:absolute;right:var(--gutter);width:45%;height:100%;inset-block:0;display:grid;align-content:center;justify-items:center;visibility:hidden;pointer-events:none}
+  input:checked+label+figure{visibility:visible}
+  .lens{position:relative;aspect-ratio:1;width:85%;border:1px solid #f5d09694;border-radius:50%;padding:3%;box-shadow:0 24px 84px #150f161f}
+  .lens::before,.lens::after{position:absolute;content:'';width:10px;height:10px;top:50%;left:0;transform:translate(-50%,-50%) rotate(45deg);background:#fde4b5}
+  .lens::after{left:100%}
+  .lens img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;clip-path:circle(47% at center)}
+  input:checked+label+figure img{animation:iris .85s var(--ease)}
+  @keyframes iris{from{clip-path:circle(25% at center);opacity:.05;transform:scale(.94)}}
+  figcaption{font-size:clamp(15px,1.17vw,22px);line-height:1.7;margin-top:2em;text-align:center;letter-spacing:.025em}
+  input:checked+label+figure figcaption{animation:arrive .6s var(--ease)}
+  .folio .text-link{color:#fff8df}
+  .proof{display:grid;grid-template-columns:50% 50%;background:#eee4d6}
+  .proof-image{position:relative;overflow:hidden}
+  .proof-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .evidence{padding:clamp(75px,7.4vw,155px) max(6.2vw,calc(50vw - 820px)) clamp(75px,7.4vw,155px) 6.2vw}
+  .evidence h2{font-size:clamp(36px,3.56vw,68px)}
+  .evidence p:not(.eyebrow){margin:1.5em 0 2.2em}
+  .evidence a{display:flex;justify-content:space-between;padding:16px 0;border-color:#3f183a38;font-size:clamp(17px,1.3vw,23px)}
+  .questions{display:grid;gap:clamp(30px,6vw,94px)}
+  .questions h2{font-size:clamp(34px,3.45vw,68px)}
+  .inquiry a{margin-top:2em}
+  .questions {
+    grid-template-columns: .66fr 1fr;
+    align-items: start;
+    padding-block: clamp(5rem, 9vw, 10rem);
+  }
+  .inquiry { padding-block-start: 1rem; }
+  details { border-top: 1px solid var(--rule); }
+  details:last-child { border-bottom: 1px solid var(--rule); }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding: 1.5rem 2.75rem 1.5rem 0;
+    font-size: clamp(1rem, 1.35vw, 1.35rem);
+    font-weight: 500;
+    line-height: 1.65;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before, summary::after {
+    content: '';
+    position: absolute;
+    right: .25rem;
+    width: 1rem;
+    height: 1px;
+    background: currentColor;
+    transition: transform .22s var(--ease);
+  }
+  summary::after { transform: rotate(90deg); }
+  details[open] summary::after { transform: rotate(0); }
+  details div { padding: 0 2rem 1.7rem 0; }
+  .answers p { line-height:1.9; color: var(--muted); font-size: 1rem; }
+  @supports (transition-behavior: allow-discrete) and (interpolate-size: allow-keywords) {
+    details { interpolate-size: allow-keywords; }
+    details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size .22s var(--ease), content-visibility .22s allow-discrete;
+    }
+    details[open]::details-content { block-size: auto; }
+  }
+
+  .answers .text-link{margin-top:1.15em}
+  @media(max-width:1050px){
+    .actions{gap:18px}.actions .cta{gap:1em;font-size:16px;padding-inline:22px}.actions .text-link{font-size:15px;gap:8px}
+    .foreword{padding-left:0}.guide{left:var(--gutter)}.studio{margin:0;max-height:72vw}.summary{font-size:16px}.dial{width:43vw}
+    .folio{padding-inline:var(--gutter)}.folio header,.folio fieldset{width:46%}.folio figure{width:43%}label{gap:12px}
+  }
+  @media(max-width:780px){
+    .cover-grid,.questions,.proof{grid-template-columns:1fr}
+    .cover-grid{gap:20px;padding-top:clamp(32px,5.1svh,54px);padding-bottom:25px;min-height:0}
+    .foreword{padding:0;text-align:center}
+    .eyebrow{font-size:13px}
+    .intro .eyebrow,.actions{justify-content:center}
+    .intro .eyebrow::after{content:'';height:1px;background:currentColor;width:3.3em}
+    h1{font-size:clamp(44px,min(12.7vw,8.5svh),74px);margin:.26em 0}
+    .summary{font-size:clamp(14px,3.78vw,18px);line-height:1.72;letter-spacing:.015em}
+    .actions{margin-top:20px;gap:25px}.actions .cta{font-size:15px;padding:12px 18px;min-height:46px}.actions .text-link{font-size:14px}
+    .intro::before{background-position:72% 100%;background-size:145% 80%;mask-image:linear-gradient(transparent 20%,black 50%,black 78%,#0004 96%)}
+    .studio{height:clamp(348px,calc(100svh - 395px),610px);min-height:0;max-height:none}
+    .dial{width:min(80vw,calc(100svh - 436px),505px);min-width:min(74vw,335px);top:43%}
+    .guide{display:none}
+    .folio{padding-block:55px}
+    .folio header,.folio fieldset{width:100%}
+    .folio header{display:flex;flex-direction:column-reverse;align-items:center;gap:12px}
+    .folio h2{margin:0;font-size:39px}
+    .folio .eyebrow:before{display:none}
+    .folio fieldset{position:relative;display:flex;gap:0;margin:26px 0 16px;padding-bottom:min(99vw,535px)}
+    label{flex:1;font-size:clamp(17px,5vw,26px);justify-content:center;gap:0;padding:15px 0}
+    label:hover,input:checked+label{padding-left:0}
+    input:checked+label{border-bottom:2px solid currentColor}
+    label i,label small,label svg{display:none}
+    .folio figure{inset:92px 0 0;width:100%;height:auto;align-content:start}
+    .lens{width:min(76vw,420px)}
+    figcaption{margin-top:21px;min-height:52px;font-size:15px}
+    .folio .text-link{display:flex;width:fit-content;margin:16px auto 0}
+    .proof-image{height:66vw;max-height:400px}.evidence{padding:48px var(--gutter)}
+    .questions{padding-block:56px 80px;gap:28px}
+    .inquiry{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0}
+    .questions h2{font-size:clamp(23px,6.5vw,35px)}
+    .inquiry a{margin:0;font-size:14px;gap:8px}
+    summary{padding:1.3em 2.15em 1.3em 0}
+  }
+  @media(max-width:370px){.actions{gap:15px}.actions .cta{gap:8px}.actions .text-link{font-size:13px}.summary{font-size:13px}}
+</style>

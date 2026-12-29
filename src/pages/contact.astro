@@ -1,0 +1,92 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContactForm from '../components/ContactForm';
+import styles from '../components/ContactForm.module.css';
+const business = import.meta.env.PUBLIC_BUSINESS_PHONE?.trim();
+const support = import.meta.env.PUBLIC_SUPPORT_PHONE?.trim();
+const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边大啦沟';
+---
+
+<Layout
+  title="商务合作"
+  description="与贵州圣心生物技术有限公司洽谈渠道、礼赠及产业合作，咨询圣果酶原液的产品资料或售后服务。"
+  image="/images/clouds.webp"
+>
+  <section class={styles.contact} aria-labelledby="contact-title">
+    <div class={styles.landscape} aria-hidden="true">
+      <picture>
+        <source media="(max-width:899px)" srcset="/images/clouds-medium.webp" />
+        <img src="/images/clouds.webp" alt="" fetchpriority="high" />
+      </picture>
+    </div>
+    <header class={styles.intro}>
+      <span class={styles.kicker} lang="en">Contact</span>
+      <h1 id="contact-title">商务合作</h1>
+      <p>从贵州台江出发，与您相遇。</p>
+      <svg viewBox="0 0 238 160" class={styles.stamp} aria-hidden="true">
+        <defs>
+          <path id="postage-name" d="M96 80a61 61 0 0 1 122 0"/>
+          <path id="postage-place" d="M87 80a70 70 0 0 0 140 0"/>
+        </defs>
+        <g fill="none" stroke="currentColor">
+          <circle cx="157" cy="80" r="77" stroke-width="2"/>
+          <circle cx="157" cy="80" r="54" stroke-width="1.3"/>
+          <path stroke-width="2" d="M111 80l20-16 12 9 11-10 9 6 13-18 27 29M122 81l24-21 28 21M151 81l20-14 18 14"/>
+          {[0,1,2].map(i=><path d="M0 56q19 14 39 4t39 2q10 7 20 5" transform={'translate(0,'+(14*i)+')'} stroke-width="1.6"/>)}
+        </g>
+        <g fill="currentColor" text-anchor="middle">
+          <text font-size="16" letter-spacing="3"><textPath href="#postage-name" startOffset="50%">SHENGXIN BIO</textPath></text>
+          <text font-size="15" letter-spacing="3"><textPath href="#postage-place" startOffset="50%">TAIJIANG</textPath></text>
+          <text x="157" y="107" font-size="17" font-weight="560">贵州 · 台江</text>
+          <circle cx="92" cy="80" r="3"/><circle cx="222" cy="80" r="3"/>
+        </g>
+      </svg>
+    </header>
+    <div class={styles.formArea}>
+      <ContactForm client:load business={business} support={support} address={address} />
+      <noscript>
+        <h2>联系圣心</h2>
+        <p>欢迎通过下方地址联系我们。启用 JavaScript 后，可以选择咨询方向。</p>
+        <p id="privacy">我们仅使用您主动提供的联系方式和需求处理本次咨询。您可以来信申请查询、更正或删除相关资料。</p>
+      </noscript>
+    </div>
+    <address class={styles.address}>
+      <div data-postal>
+        <strong>贵州圣心生物技术有限公司</strong>
+        <p>{address}</p>
+      </div>
+      {(business || support) && (
+        <div class={styles.phones}>
+          {business && <a href={'tel:' + business}>商务咨询　{business}</a>}
+          {support && <a href={'tel:' + support}>售后服务　{support}</a>}
+        </div>
+      )}
+      <button type="button" class={styles.copy} data-copy-address hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2" /></svg>
+        <span aria-live="polite">复制通讯地址</span>
+      </button>
+    </address>
+  </section>
+</Layout>
+<script>
+  const postal = document.querySelector<HTMLElement>('[data-postal]')!;
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy-address]')!;
+  const state = copy.querySelector('span')!;
+  let timer:number;
+  copy.hidden = false;
+  copy.addEventListener('click',async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(postal.innerText.trim().replace(/\n+/g,'\n'));
+      state.textContent = '通讯地址已复制';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(postal);
+      const selected = window.getSelection();
+      selected?.removeAllRanges();
+      selected?.addRange(range);
+      state.textContent = '请手动复制地址';
+    }
+    timer = window.setTimeout(() => state.textContent = '复制通讯地址',3200);
+  });
+</script>

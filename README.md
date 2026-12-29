@@ -1,0 +1,80 @@
+# 圣心生物官网
+
+贵州圣心生物技术有限公司的中文品牌网站。使用 Astro、TypeScript、React 19 和 Node.js 24。六个内容页在构建时生成，咨询 API 和健康检查由同一 Node 进程提供。发布所需的图片、字体和组件均在本目录内。
+
+## 本机预览
+
+建议使用 Node.js 24 和 npm。打开本文件所在目录，在 Windows PowerShell 中执行以下命令。首次使用或依赖更新后执行一次 `npm.cmd ci`。
+
+```powershell
+npm.cmd ci
+$env:INQUIRY_MODE = 'local'
+npm.cmd run dev -- --host 127.0.0.1 --port 4321
+```
+
+在浏览器打开 [首页](http://127.0.0.1:4321/)。用 Ctrl+C 停止。终端中的 `local` 模式只接受直连本机的演示咨询，数据写入 `.data/inquiries/`。请只用虚构的测试信息。未设置收件模式时，页面提供复制咨询内容和已配置的联系方式。
+
+| 地址 | 浏览与验证 |
+| --- | --- |
+| [首页](http://127.0.0.1:4321/) | 左右切换山野、刺梨和窖藏三幕。在图鉴选一颗果实，经过五步工艺，在下方圆窗中看它如何入坛、成瓶。 |
+| [圣果酶原液](http://127.0.0.1:4321/product) | 拖动瓶身、用方向键转动，按 Home 回正。展开果谱，切换四种果实，继续查看报告和常见问题。 |
+| [原料与工艺](http://127.0.0.1:4321/craft) | 拖动圆窗分界线对照采摘与窖藏实景，向下查看原料和五个生产步骤。 |
+| [品质档案](http://127.0.0.1:4321/quality) | 点击预览或「查看详情」，查看生产许可证、营业执照、作品登记证书与三页检测报告。标准编号另列出处，咨询时带入档案信息。 |
+| [关于圣心](http://127.0.0.1:4321/about) | 查看命名手稿，翻阅与放大五张企业影像，切换 2011 至 2024 年间的七个节点。 |
+| [商务合作](http://127.0.0.1:4321/contact) | 选择合作意向，查看隐私说明。本地演示可使用 demo@example.test 测试回执。 |
+
+## 单台 Coolify 服务器部署
+
+建议先在受控的测试环境验收。**只把本目录作为私有 Git 仓库根目录**，保留 `package-lock.json`、`.dockerignore`、`Dockerfile`。请勿提交上级目录的其他资料、个人信息或凭据。
+
+**上线前核对公开范围。** [public/documents](public/documents) 中三张未遮挡的原始证照图片、三张缩略图与完整 PDF 将随网站发布，可通过网址直接访问和保存。证件中可见姓名、地址、印章及二维码。营业执照是 2016 年留存副本，需核对现行登记状态。请核实证件公开授权和报告第二页声明，完整保留报告，不单独刊发某页结果。若有不能公开的文件，需要一并移除相应原图、缩略图和页面入口，再重新构建。
+
+1. 在 Coolify 从仓库新建应用，选择 Dockerfile 构建，文件位置为仓库根目录的 `Dockerfile`。关闭纯静态站模式，保持默认启动命令。
+2. 设置 Ports Exposes 为 `4321`，Port Mappings 留空。容器监听 `0.0.0.0:4321`，使用 HTTP。健康检查为 HTTP GET `/healthz`，正常响应为 `200 OK`。镜像也内置了相同检查。
+3. 按下表配置变量。首次验收用 `INQUIRY_MODE=disabled`。正式域名确定后，在构建和运行两个阶段填写相同的 `PUBLIC_SITE_URL`。每次修改公开变量均需重新构建。
+4. 以主域 `example.com` 为例，根域和 `www` 的 A 记录均指向服务器公网 IPv4。有可达的 IPv6 服务时才添加 AAAA。让公网 TCP 80、443 到达 Coolify 代理，应用和数据库端口仅在内网使用。
+5. 将 `https://example.com` 和 `https://www.example.com` 换成实际域名并添加到应用，设置 www 跳转主域。由 Coolify 代理处理 HTTPS 和自动证书，保留主域 Host 和正确的代理头。确认现有 CDN、DNS 和证书签发设置兼容后再切流量。
+6. 验证 HTTP、HTTPS、www 与根域入口、证书主机名、深层链接和查询参数。打开 `/robots.txt`、`/sitemap.xml`，确认站点地图包含正式主域下的六个网址。验收后保留可回退的应用版本。
+
+| 变量 | 设置位置 | 用途 |
+| --- | --- | --- |
+| `PUBLIC_SITE_URL` | 构建与运行 | 仅填正式 HTTPS 主域，例如 `https://example.com`，不含路径。未设置时站点地图为空，robots 禁止索引，正式表单关闭。 |
+| `PUBLIC_BUSINESS_PHONE`、`PUBLIC_SUPPORT_PHONE` | 构建 | 经企业确认的商务和售后电话。留空时隐藏。 |
+| `PUBLIC_ICP_NUMBER` | 构建 | 经确认的备案号，留空时隐藏。 |
+| `INQUIRY_MODE` | 运行 | 默认 `disabled`，正式接收使用 `postgres`。勿在服务器启用 `local`。 |
+| `DATABASE_URL` | 仅运行 | 私有业务库连接串。首次启用前由管理员执行 [建表脚本](db/inquiries.sql)。 |
+| `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`SMTP_FROM`、`INQUIRY_TO` | 仅运行 | 可选的企业邮箱通知。先落库，再发送，失败后重试。 |
+
+变量示例见 [.env.example](.env.example)。凭据只放在运行时的私密变量中。请勿把密钥写入 PUBLIC_ 变量、构建参数或仓库。
+
+**正式收件前**，请阅读[咨询接收、重试与备份](docs/inquiries.md)，使用独立的 PostgreSQL 业务库和持久卷，安排异机备份与恢复验证。健康检查只反映应用在线情况。请用测试库及测试邮箱验证回执、重复请求、邮件失败与重启后的记录。首次启用 SMTP 会尝试投递库中待通知的记录。
+
+参考 [Coolify Dockerfile](https://coolify.io/docs/applications/builds/dockerfile) · [域名与 HTTPS](https://coolify.io/docs/core/networking/domains) · [环境变量](https://coolify.io/docs/applications/configuration/environment-variables) · [健康检查](https://coolify.io/docs/applications/configuration/health-checks)
+
+## 测试和生产构建
+
+```powershell
+npm.cmd run check
+npm.cmd run test:backend
+npm.cmd run build
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+npm.cmd run test:e2e
+```
+
+端到端测试用本机 Chrome 启动独立的生产构建，使用 127.0.0.1 的 4397 端口和本地演示数据。若未安装 Chrome，可在新终端运行 `npx.cmd playwright install chromium`，不设置 PLAYWRIGHT_CHANNEL 即可使用 Playwright 自带浏览器。生产产物可用 `npm.cmd start` 单独启动，端口默认为 4321，先关闭占用同一端口的开发服务。
+
+## 设计与内容维护
+
+- [首页封面](src/components/ForestCover.astro) 用 GSAP 与 ScrollTrigger 处理切景和滚动。通过底部箭头、触屏横滑或焦点区域内的方向键切换场景。 [GSAP 许可](https://gsap.com/standard-license/)。
+- [图鉴和工艺](src/components/Journey.tsx) 使用 Motion 与 Embla Carousel。选中的果实同步到[山果、陶坛和原液圆窗](src/components/Origins.tsx)。宽屏上可随滚动前进或倒回。手机、矮屏及启用减少动态效果的设备用章节按钮操作。
+- [产品页](src/pages/product.astro) 通过 [BottleStudy](src/components/BottleStudy.astro) 先显示静态图。[交互控制](src/components/bottleController.ts) 检查节流偏好和 WebGL 2，按需导入 [Three.js 场景](src/components/bottleScene.ts)，静止时停止渲染。图形上下文丢失时显示备用图。[Three.js 许可](licenses/three.txt)。
+- [关于圣心](src/pages/about.astro) 包含 [山形线稿](src/components/MountainLines.astro) 和 [实景影集](src/components/CompanyAlbum.astro)。影集支持滑动、方向键、照片放大和 Esc 关闭。公司和品质页面的检测报告签发日均依据 HC20240614396A 原件第 2 页更新为 2024 年 7 月 3 日。
+- 本次新增的照片和题字局部已包含在源码中。在原始资料目录结构下，可另用 `node scripts/archive-media.mjs` 从原始品牌演示文稿提取相关媒体，需 Python 3 解包和 Sharp 转码。确认原始课件版本、媒体编号和用途后再执行。企业照片用于本地审阅，上线前请核对活动照片、人物肖像和手稿的公开授权。
+- [品质档案](src/components/QualityArchive.tsx) 与 [咨询表单](src/components/ContactForm.tsx) 使用 [affectUI Clean](https://github.com/flohoeller/affectui) 的分段选择、对话框、文本框和按钮。源文件位于 [组件目录](src/components/ui)，保留 [许可](licenses/affectui.txt)。结构、色彩与字体分别在 [页面模板](src/layouts/Layout.astro) 和 [全局样式](src/styles/global.css) 中维护。
+- [原件查看器](src/components/DocumentReader.tsx) 使用 react-zoom-pan-pinch 和按需加载的 PDF.js。支持双指、滚轮、双击和拖动，键盘可用 +、-、0 缩放或复位，左右方向键翻页，Esc 关闭。PDF 从同域完整文件载入，只在当前页面内存中缓存渲染结果。关闭脚本可直接打开原图及 PDF。
+- 原件来自品牌课件《圣果酶SOD·原液源自苗疆的膳食密码AAA - 副本》第 31 页嵌入的图像与原始检测报告 HC20240614396A。仅在原始工作区需要重新提取时执行 `python scripts/documents.py` 和 `node scripts/document-previews.mjs`。部署时直接使用随附文件。标准编号仅见《圣果酶原液生产工艺全解析》第 4 页，未收录标准全文。
+- 首页横竖版山野图、刺梨特写、坛口意象和产品页版画由 AI 辅助制作，对应 `public/images` 下的 `forest-bottle*`、`golden-rose`、`amber-jar` 和 `etching`。这些画面仅作创意展示。图鉴、企业影集、工艺实景和证照材料来自原始资料。部分工艺图片展示相关车间环境。
+- 旧包装资料中有不同标识和规格，页面中紫金山纹瓶为创意包装示意。首页创意图与可旋转模型的山纹细节有差异。现售版确认后，请同步更换两张封面、[瓶身贴图](public/study/foil.webp) 和 [静态瓶图](public/study/bottle.webp)，核对实物正背面、配料、净含量、贮存信息和品牌标识。具备 Chrome 与 Noto SC 字体的电脑可用 `node scripts/bottle-label.mjs` 重新绘制示意贴图。该命令会覆盖贴图，静态瓶图需单独更新。
+- 发布前请复核影像、手稿、证照及报告的公开授权，尤其是原图里的个人信息与二维码。营业执照为 2016 年历史副本。正式上线前请企业提供最新副本，确认隐私说明、联系方式及实际收件配置。
+- 网站已包含 WebP 和中文字体子集。只有更新素材时才需要在原工作区执行 `npm.cmd run optimize:media`。新增文案后，可用安装了 fonttools 的 Python 执行 `python scripts/fonts.py`，默认使用 Windows 字体目录下的 Noto SC 可变字体。字体许可在 [public/fonts](public/fonts)。
+- [依赖设置](package.json) 对 SVGO 的两个间接依赖指定了更新版本，后续升级 SVGO 时检查能否移除 overrides，并重新跑构建、测试和 `npm.cmd audit`。

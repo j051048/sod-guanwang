@@ -1,0 +1,317 @@
+---
+import Layout from '../layouts/Layout.astro';
+import MountainLines from '../components/MountainLines.astro';
+import CompanyAlbum from '../components/CompanyAlbum.astro';
+
+const history = [
+  { year:'2011', title:'走进贵州台江', image:'harvest', caption:'山地采摘现场',
+    copy:'创始人来到黔东南苗族侗族自治州台江县，走访山林，寻找可用于植物 SOD 研究的果实和植物。这一找，前后用了近两年。' },
+  { year:'2014', title:'圣心生物成立', image:'exhibit', caption:'产品展厅里的合影',
+    copy:'11 月 6 日，贵州圣心生物技术有限公司在台江县成立，围绕植物 SOD 开展产品研发与生产。',
+    href:'/quality?tab=business',link:'查看营业执照（2016 年副本）' },
+  { year:'2016', title:'获评台江县“十佳龙头企业”', image:'plaque', caption:'台江县颁发的年度荣誉牌匾',
+    copy:'中共台江县委、台江县人民政府授予贵州圣心生物技术有限公司“台江县 2016 年度脱贫攻坚十佳龙头企业”称号。' },
+  { year:'2020', title:'赴上海参加行业交流', image:'forum', caption:'2020 年 11 月 21 日，上海 · 大会合影',
+    copy:'11 月 21 日，团队代表在上海参加中国生化制药工业协会 SOD 及生物抗氧化产业分会成立大会。' },
+  { year:'2022', title:'《圣果酶标识图》完成登记', image:'artwork', document:true, caption:'《圣果酶标识图》作品登记证书',
+    copy:'1 月 13 日，《圣果酶标识图》完成美术作品登记，证书所列著作权人为贵州圣心生物技术有限公司。',
+    href:'/quality?tab=artwork',link:'查看作品登记证书' },
+  { year:'2023', title:'食品生产许可证签发', image:'production', document:true, caption:'食品生产许可证副本',
+    copy:'2 月 6 日，黔东南苗族侗族自治州市场监督管理局签发食品生产许可证，许可类别为饮料。',
+    href:'/quality?tab=license',link:'查看生产许可' },
+  { year:'2024', title:'圣果酶原液样品送检', image:'storage', caption:'台江 · 原液窖藏室',
+    copy:'4 月 7 日生产的圣果酶原液样品送交第三方检测。检测于 7 月 2 日结束，报告于 7 月 3 日签发，结果仅对应这次送检样品。',
+    href:'/quality?tab=report',link:'查看样品档案' },
+];
+---
+<Layout title="关于圣心" image="/images/hillside.webp" description="从 2011 年在台江寻访果蔬，到 2014 年成立贵州圣心生物技术有限公司。翻开圣果酶命名手稿与企业影集，走进植物 SOD 发酵饮品的研发和生产现场。">
+  <article class="about">
+    <header class="opener">
+      <MountainLines />
+      <div class="wrap cover">
+        <div class="cover-inner">
+          <p class="label">关于圣心 <span lang="en">Est. 2014</span></p>
+          <h1><span>扎根台江</span><span>从山果到原液</span></h1>
+          <p>2014 年，贵州圣心生物技术有限公司在黔东南州台江县成立。我们选用刺梨等果蔬，研发和生产植物 SOD 发酵饮品。</p>
+        </div>
+        <figure class="land">
+          <div class="iris">
+            <img src="/images/hillside.webp" width="1078" height="1222" alt="薄雾环绕的山坡上，采摘者正从枝头采下果实" fetchpriority="high"/>
+          </div>
+          <svg viewBox="0 0 600 600" fill="none" aria-hidden="true">
+            <defs><path id="land-title" d="M25 300 A275 275 0 0 1 575 300" /></defs>
+            <g stroke="currentColor">
+              <circle cx="300" cy="300" r="262" stroke-opacity=".65" />
+              <path d="M66.2 165 A270 270 0 0 0 533.8 435" stroke-dasharray="1 7.48" stroke-width="6" opacity=".6" />
+              <path d="M17 300h35M548 300h35M300 548v35" />
+            </g>
+            <path d="M300 28l6 10-6 10-6-10zM300 552l6 10-6 10-6-10z" fill="currentColor"/>
+            <text fill="currentColor" text-anchor="middle" letter-spacing="3.6" font-size="14"><textPath href="#land-title" startOffset="72%">GUIZHOU · TAIJIANG</textPath></text>
+          </svg>
+          <figcaption>贵州 · 台江</figcaption>
+        </figure>
+        <nav aria-label="关于圣心章节">
+          {['品牌故事','圣心影像','企业沿革'].map((title,i)=>
+            <a href={['#story','#album','#history'][i]}>{title}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M4 14h10V4"/></svg></a>
+          )}
+        </nav>
+      </div>
+    </header>
+    <section class="wrap origin" id="story" aria-labelledby="name-title">
+      <figure class="origin-photo">
+        <div class="field"><img width="1600" height="900" src="/images/field.webp" loading="lazy" alt="身着苗族服饰的人们在山间采摘红色果实"/></div>
+        <figure class="manuscript">
+          <img width="320" height="125" src="/images/inscription.webp" alt="手写的圣果酶三个字" loading="lazy"/>
+          <figcaption>圣果酶命名手稿局部</figcaption>
+        </figure>
+        <figcaption>山野里的采摘时节</figcaption>
+      </figure>
+      <div class="narrative" data-reveal>
+        <p class="label">品牌故事 <span lang="en">I　Origins</span></p>
+        <h2 id="name-title">手稿上的<br/>“圣果酶”</h2>
+        <p>2011 年，创始人来到贵州台江，寻找可用于植物 SOD 研究的原料。刺梨金黄，杨梅深红，桑椹熟透时近乎墨色。后来，团队把这些果实与猕猴桃、鲜蔬一起配成小样，反复试验。</p>
+        <p>研发期间，有人提笔为这款饮品起名。圣心至今还保存着那一页手稿，纸上“圣果酶”三个字一上一下写了两遍。今天，我们依然把这个名字印在原液瓶身上。</p>
+        <a class="text-link" href="/product">认识圣果酶原液</a>
+      </div>
+    </section>
+    <CompanyAlbum />
+    <section class="wrap history" id="history" aria-labelledby="history-heading">
+      <div class="side">
+        <p class="label">企业沿革 <span lang="en">III　Milestones</span></p>
+        <h2 id="history-heading">在台江的这些年</h2>
+        <div class="archive" aria-live="polite">
+          {history.map((item,i)=><figure hidden={i!==0} data-image={item.image}>
+            {item.document ?
+              <a href={item.href} class="evidence"><img src={'/documents/'+item.image+'.webp'} alt={'查阅原图 · '+item.caption} loading="lazy"/></a>
+              : <img src={'/images/'+item.image+'.webp'} alt={item.caption} loading="lazy"/>}
+            <figcaption>{item.caption}</figcaption>
+          </figure>)}
+        </div>
+      </div>
+      <div class="timeline">
+        {history.map((item,i)=>
+          <details name="company-history" open={i===0} id={'year-'+item.year}>
+            <summary>
+              <span class="year">{item.year}</span><span>{item.title}</span>
+              <span class="plus" aria-hidden="true"></span>
+            </summary>
+            <div class="event">
+              <p>{item.copy}</p>
+              {item.href && <a class="text-link" href={item.href}>{item.link}</a>}
+              <figure class="mobile-archive" data-image={item.image}>
+                <img class:list={{certificate:item.document}} src={(item.document?'/documents/':'/images/')+item.image+'.webp'} alt={item.caption} loading="lazy"/>
+                <figcaption>{item.caption}</figcaption>
+              </figure>
+            </div>
+          </details>
+        )}
+      </div>
+    </section>
+    <section class="visit">
+      <img src="/images/clouds.webp" alt="" width="1920" height="1078" loading="lazy"/>
+      <div class="wrap">
+        <div data-reveal><h2>来台江，与圣心见面</h2>
+          <p>从果蔬原料供应、产品研发，到礼赠与渠道合作，欢迎与我们交流。</p>
+        </div>
+        <a href="/contact?intent=industry" class="cta">洽谈合作　↗</a>
+      </div>
+    </section>
+  </article>
+</Layout>
+
+<script>
+  const entries = [...document.querySelectorAll<HTMLDetailsElement>('.timeline details')];
+  const prints = [...document.querySelectorAll<HTMLElement>('.archive figure')];
+  function syncArchive(){
+    const index = entries.findIndex(entry=>entry.open);
+    if(index<0) return;
+    prints.forEach((photo,i)=>photo.hidden=i!==index);
+  }
+  // Preserve the open year on a return trip from the evidence viewer.
+  const restoreYear = () => {
+    const item = entries.find(entry => '#'+entry.id === location.hash);
+    if (item) item.open = true;
+  };
+  restoreYear();
+  addEventListener('hashchange',restoreYear);
+  entries.forEach((item,index) => {
+    const remember = () => history.replaceState(history.state, '', '#'+item.id);
+    item.querySelector('a')?.addEventListener('click',remember);
+    prints[index].querySelector('a')?.addEventListener('click',remember);
+  });
+  entries.forEach(item=>item.addEventListener('toggle',()=>{
+    if(!item.open) return;
+    syncArchive();
+    const top=item.getBoundingClientRect().top;
+    const header=document.querySelector('body > header')?.clientHeight || 0;
+    if(top<header) item.scrollIntoView({block:'start'});
+  }));
+  syncArchive();
+</script>
+
+<style>
+  .about { color:var(--plum); --space:clamp(80px,8.7vw,170px); --body:clamp(17px,1.25vw,22px) }
+  h2 { font-size:clamp(36px,3.65vw,72px); font-weight:530; line-height:1.35 }
+  .label { display:flex; align-items:center; gap:18px; font:500 clamp(14px,1.1vw,19px)/1.5 var(--sans); color:#815a2f; letter-spacing:.15em; margin-bottom:1.4em }
+  .label span { display:flex; gap:inherit; align-items:center; font:italic 1.13em/1.25 var(--roman); letter-spacing:.045em }
+  .label span::before { content:''; width:clamp(28px,3.2vw,58px); height:1px; background:currentColor; opacity:.7 }
+  .opener { position:relative; isolation:isolate; overflow:clip; background:radial-gradient(ellipse at 68% 38%,#53315e 0%,#341b41 47%,#291531 94%); color:var(--paper) }
+  .opener :global(.terrain) { z-index:-1; height:24%; opacity:.6 }
+  .cover {
+    min-height:clamp(600px,calc(100svh - var(--header)),1040px);
+    display:grid;
+    grid-template-columns: 47% 1fr;
+    grid-template-rows: 1fr auto 1.65fr;
+    padding-block:clamp(40px,4.5vw,84px) clamp(60px,5vw,96px)
+  }
+  .cover-inner { grid-area:2/1; align-self:center }
+  .cover .label { color:#e6c994; margin-bottom:1.6em }
+  h1 { font-size:clamp(52px,min(6.25vw,10.6svh),116px); letter-spacing:.035em; line-height:1.29; font-weight:500 }
+  h1 span { display:block; white-space:nowrap }
+  .cover-inner p:last-child { color:#ede5df; font-size:var(--body); max-width:24em; line-height:1.95; margin:clamp(20px,2vw,44px) 0 0; text-wrap:pretty }
+  .cover nav { grid-area:3/1; align-self:start; display:flex; gap:clamp(22px,3.2vw,62px); margin-top:clamp(24px,3vw,52px) }
+  .cover nav a { display:inline-flex; align-items:center; gap:.8em; border-bottom:1px solid #e6c99470; font-size:clamp(15px,1.12vw,19px); min-height:46px; transition:color .25s,border-color .25s }
+  .cover nav svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.35; transition:transform .3s var(--ease); color:#e6c994 }
+  .cover nav a:hover { color:#e6c994; border-color:currentColor }
+  .cover nav a:hover svg { transform:translate(2px,2px) }
+  .land { grid-area:1/2/-1/3; position:relative; place-self:center; width:min(100%,78svh); min-width:432px; aspect-ratio:1; color:#eccf9c }
+  .land svg,.iris,.land img,.visit>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 86% }
+  .land svg { overflow:visible; font-family:var(--roman) }
+  .iris { inset:8.5%; width:auto; height:auto; border-radius:50%; overflow:hidden; background:#41314a }
+  .land figcaption { position:absolute; right:4%; bottom:3%; letter-spacing:.14em; color:#f7e8ca }
+  figcaption { font-size:clamp(13px,1vw,17px); color:var(--muted); letter-spacing:.035em; margin-top:15px }
+  @media(prefers-reduced-motion:no-preference) {
+    .iris { animation:openIris 1.25s var(--ease) }
+    .land img { animation:focus 1.8s var(--ease) }
+    .land svg { animation:turnDial 1.3s var(--ease) }
+    .cover h1 span { animation:printTitle .85s var(--ease) backwards }
+    .cover h1 span+span { animation-delay:.12s }
+    .cover-inner p:last-child,.cover nav { animation:arrive .8s .24s var(--ease) backwards }
+    @supports (animation-timeline:view()) {
+      .land { animation:pivot linear both; animation-timeline:view(); animation-range:exit 0% exit 90% }
+      .iris img { animation:pan linear both; animation-timeline:view(); animation-range:exit 0% exit 90% }
+      .field img { animation:drift linear both; animation-timeline:view(); animation-range:entry 0% exit 100% }
+      .visit>img { animation:drift linear both; animation-timeline:view(); animation-range:entry 0% exit 100% }
+    }
+  }
+  @keyframes openIris { from { clip-path:circle(25%); opacity:.1 } to { clip-path:circle(51%); opacity:1 } }
+  @keyframes focus { from { transform:scale(1.09) } }
+  @keyframes turnDial { from { transform:rotate(16deg); opacity:0 } }
+  @keyframes printTitle { from { clip-path:inset(0 0 100% 0); transform:translateY(18%) } to { clip-path:inset(0) } }
+  @keyframes pivot { to { translate:0 12% } }
+  @keyframes pan { to { transform:scale(1.12) } }
+  @keyframes drift { from { transform:scale(1.16) translateY(-6%) } to { transform:scale(1.16) translateY(6%) } }
+  .origin,.history { display:grid; align-items:center; grid-template-columns:1fr 1fr; gap:clamp(52px,7vw,153px); padding-block:var(--space) }
+  .origin { grid-template-columns:1.08fr 1fr; gap:clamp(60px,9vw,174px) }
+  .origin-photo { position:relative; padding-bottom:9% }
+  .field { overflow:hidden }
+  .field img { width:100%; height:auto; aspect-ratio:.96; object-fit:cover; object-position:52% center }
+  .narrative h2 { font-size:clamp(42px,4.8vw,86px); line-height:1.22; margin-left:-.04em }
+  .narrative>p:not(.label),.event p,.visit p { font-size:var(--body); line-height:1.95; color:#534b53; margin-top:1.2em }
+  .narrative .text-link { margin-top:clamp(24px,2.6vw,42px) }
+  .manuscript {
+    position:absolute;
+    right:-7%;
+    bottom:2%;
+    padding:5.8% 4.2% 3.4%;
+    width:52%;
+    transform:rotate(-4deg);
+    background:#fffdf7;
+    text-align:center;
+    box-shadow:0 1px 2px #2c142013,0 9px 32px #2c142018
+  }
+  .manuscript img { width:100%; height:auto; mix-blend-mode:multiply }
+  .manuscript figcaption { margin-top:12px; font-size:clamp(12px,1vw,17px) }
+  .history{align-items:start;grid-template-columns:1fr 1.21fr}
+  .side{position:sticky;top:calc(var(--header) + 48px)}
+  .archive{margin-top:clamp(32px,3vw,62px)}
+  .archive figure:not([hidden]){animation:reprint .55s var(--ease)}
+  @keyframes reprint{from{opacity:.4;transform:translateY(8px)}}
+  .archive figure:not([hidden]) img{animation:printSheet .58s var(--ease)}
+  @keyframes printSheet{from{clip-path:inset(0 6% 5% 0)}to{clip-path:inset(0)}}
+  [data-image] img{aspect-ratio:1.48;object-fit:cover;width:100%;background:#e8e0d7}
+  .evidence { display:block; background:var(--plum); overflow:hidden }
+  .evidence img,[data-image] .certificate{object-fit:contain;padding:4%;background:var(--plum);transition:transform .6s var(--ease)}
+  .evidence:hover img{transform:scale(1.035)}
+  [data-image=forum] img,[data-image=plaque] img{object-fit:contain;background:#2c2228}
+  details{border-top:1px solid #cfc5be}
+  details:last-child{border-bottom:1px solid #cfc5be}
+  summary{display:grid;align-items:center;grid-template-columns:23% 1fr 24px;gap:10px;padding-block:clamp(15px,1.38vw,28px);cursor:pointer;font-size:clamp(16px,1.35vw,23px);line-height:1.45;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  .year{font:400 clamp(30px,2.95vw,56px)/1.3 var(--roman);font-variant-numeric:tabular-nums;transition:color .35s}
+  details[open] .year,summary:hover .year{color:#90612d}
+  .plus{position:relative;width:20px;height:20px;justify-self:end}
+  .plus::before,.plus::after{content:'';width:100%;height:1.5px;background:currentColor;position:absolute;inset:50% auto auto 0;transition:transform .28s var(--ease)}
+  .plus::after{transform:rotate(90deg)}
+  details[open] .plus::after{transform:rotate(0)}
+  .event{padding:0 6% 2em calc(23% + 10px)}
+  .event p{margin:0;font-size:clamp(16px,1.15vw,20px)}
+  .event a{margin-top:14px}
+  .mobile-archive{display:none}
+  .visit{isolation:isolate;position:relative;overflow:hidden;background:#1e2e30;color:var(--paper)}
+  .visit>img{z-index:-2;object-position:50% 50%}
+  .visit::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,#142128d6,#0e1c2577);z-index:-1}
+  .visit .wrap{display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap;padding-block:clamp(88px,9vw,164px)}
+  .visit p{color:inherit}
+  .visit .cta{color:var(--plum);background:var(--paper)}
+  .visit .cta:hover{background:#ecd1a4}
+  @media(min-width:1101px) {
+    .cover { padding-block:clamp(36px,5.8svh,80px) clamp(58px,8svh,108px) }
+    .land { width: min(100%,76svh,855px) }
+  }
+  @media(max-width:1100px) and (min-width:761px) {
+    .cover { grid-template-columns:50% 1fr; min-height:clamp(520px,67vw,700px) }
+    .land { min-width:0; width:100% }
+    .land figcaption { right:0; bottom:1% }
+    .cover-inner p:last-child { max-width:94%; font-size:16px }
+    .cover nav { gap:2.15vw }
+    .cover nav a { gap:.55em; font-size:14px }
+    .cover nav svg { width:12px }
+    h1 { font-size:6.25vw }
+    .origin,.history { gap:5.5vw }
+    .history { grid-template-columns:1fr 1.25fr }
+    .field img { aspect-ratio:.76; object-position:57% 50% }
+    .origin-photo { padding-bottom:16% }
+    .origin-photo>figcaption { max-width:40% }
+    .manuscript { width:62%; right:-4% }
+    .event { padding-left:0 }
+  }
+  @media(max-width:760px){
+    .about { --space:65px; --body:16px }
+    .cover,.history,.origin { grid-template-columns:1fr }
+    .cover { min-height:auto; grid-template-rows:auto auto auto; padding-block:32px 48px }
+    .cover-inner { grid-area:1/1; margin:0; text-align:center }
+    .cover-inner p:last-child { max-width:28em; font-size:clamp(15px,3.9vw,18px); line-height:1.86; margin:1em auto 0 }
+    .label { font-size:14px; gap:12px; margin-bottom:15px }
+    .cover .label { justify-content:center; margin-bottom:1.12em }
+    h1 { font-size:clamp(36px,10.9vw,58px); letter-spacing:.04em; line-height:1.24 }
+    .land { grid-area:2/1; width:min(89vw,52svh,414px); min-width:0; justify-self:center; margin-block:8px }
+    .land figcaption { display:none }
+    .cover nav { grid-area:3/1; justify-content:space-between; width:min(100%,415px); justify-self:center; gap:9px; margin:4px auto 0 }
+    .cover nav a { gap:.55em; font-size:clamp(14px,3.8vw,16px); min-height:44px }
+    .cover nav svg { width:12px }
+    .opener :global(.terrain) { height:23%; opacity:.38 }
+    h2 { font-size:clamp(29px,7.8vw,43px) }
+    .origin { gap:36px }
+    .origin-photo { order:2; padding:0 3.2% 14% 0 }
+    .field img { aspect-ratio:1.41 }
+    .origin-photo>figcaption { max-width:43%; margin-top:11px }
+    .manuscript { right:0; bottom:4%; width:54% }
+    .manuscript figcaption { font-size:12px; margin-top:6px }
+    .narrative h2 { font-size:clamp(28px,8.6vw,48px) }
+    .narrative h2 br { display:none }
+    .narrative>p:not(.label) { line-height:1.9 }
+    .history { gap:28px }
+    .side { position:static }
+    .archive { display:none }
+    summary { gap:12px; grid-template-columns:23% 1fr 18px; font-size:16px; padding-block:18px }
+    .year { font-size:clamp(25px,7.2vw,33px) }
+    .plus { width:17px; height:17px }
+    .event { padding:0 0 1.35em }
+    .mobile-archive { display:block; margin-top:18px }
+    .mobile-archive img { aspect-ratio:1.58 }
+    .visit .wrap { padding-block:70px }
+    .visit p { line-height:1.9; margin-top:.9em }
+  }
+  @media(scripting:none){.archive{display:none}.mobile-archive{display:block;margin-top:18px}}
+</style>
