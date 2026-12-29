@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { preload } from 'react-dom';
 import { SegmentedControl } from './ui/segmented-control-clean';
 import { DocumentReader, Icon, ReportPage, reportUrl } from './DocumentReader';
 import Certificate from './Certificate';
@@ -99,7 +100,11 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
   }
 
   const active = records[selected];
-  const open = () => setReading(true);
+  function open() {
+    // Fetch the original in parallel with the viewer, only on explicit intent.
+    if (active.file !== reportUrl) preload(active.file, { as: 'image' });
+    setReading(true);
+  }
   return <section className={s.archive} aria-labelledby="quality-title">
     <header className={s.intro}>
       <h1 id="quality-title">品质档案</h1>

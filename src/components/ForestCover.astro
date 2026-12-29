@@ -15,8 +15,16 @@ const scenes = [
   <div class="landscape" data-aperture>
     {scenes.map(({image,mobile,alt},i)=>
       <picture class:list={['scene',{front:i===0}]} aria-hidden={i!==0}>
-        <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp'+(i===0?'?v=sgm':'')}/>
-        <img src={'/images/'+image+'.webp'+(i===0?'?v=sgm':'')} alt={alt} fetchpriority={i===0?'high':'low'} loading={i===0?'eager':'lazy'} draggable="false"/>
+        {i===0 ? <>
+          <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="/media/forest-bottle-portrait-sm.avif 650w, /media/forest-bottle-portrait.avif 887w" sizes="100vw"/>
+          <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp?v=sgm'}/>
+          <source type="image/avif" srcset="/media/forest-bottle.avif"/>
+          <img src={'/images/'+image+'.webp?v=sgm'} alt={alt} fetchpriority="high" draggable="false"/>
+        </> : <template>
+          {i===1 && <source type="image/avif" srcset="/media/golden-rose-sm.avif 940w, /media/golden-rose.avif 1550w" sizes="100vw" />}
+          <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp'}/>
+          <img src={'/images/'+image+'.webp'} alt={alt} decoding="async" draggable="false"/>
+        </template>}
       </picture>
     )}
     <div class="light" aria-hidden="true">
@@ -46,9 +54,6 @@ const scenes = [
   </div>
 </section>
 <script>
-  import {gsap} from 'gsap';
-  import {ScrollTrigger} from 'gsap/ScrollTrigger';
-  gsap.registerPlugin(ScrollTrigger);
   const root=document.querySelector<HTMLElement>('[data-cover]')!;
   const scenes=[...root.querySelectorAll<HTMLElement>('.scene')];
   const text=[...root.querySelectorAll<HTMLElement>('.scene-copy')];
@@ -57,35 +62,51 @@ const scenes = [
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   let current=0,requested=0;
   const scenery=root.querySelector<HTMLElement>('.landscape')!;
+  const title=root.querySelector<HTMLElement>('.cover-body')!;
+  const indexOf=(delta:number)=>(requested+delta+scenes.length)%scenes.length;
+  function prepare(n:number) {
+    const target=scenes[n];
+    const template=target.querySelector('template');
+    if(template) template.replaceWith(template.content);
+    return target.querySelector('img')!;
+  }
+  let reveal:Animation|undefined;
   async function show(delta:number){
-    requested=(requested+delta+scenes.length)%scenes.length;
+    requested=indexOf(delta);
     const target=requested;
-    if(target===current) return;
-    const to=scenes[target], image=to.querySelector('img')!;
+    if(target===current){root.removeAttribute('aria-busy');return}
+    const to=scenes[target], image=prepare(target);
+    root.setAttribute('aria-busy','true');
     await image.decode().catch(()=>{});
-    if(requested!==target||current===target||!image.naturalWidth) return;
+    if(requested!==target) return;
+    root.removeAttribute('aria-busy');
+    if(current===target||!image.naturalWidth){requested=current;return}
+    reveal?.cancel();
     const previous=current;
     const refocus=text[previous].contains(document.activeElement);
     current=target;
     root.style.setProperty('--page',String(current));
     count.textContent='0'+(current+1);
     scenes.forEach((scene,i)=>{
-      gsap.killTweensOf(scene);
-      scene.style.clipPath='';
       scene.style.zIndex=i===current?'2':i===previous?'1':'0';
       scene.classList.toggle('front',i===current||i===previous);
       scene.setAttribute('aria-hidden',String(i!==current));
       text[i].hidden=labels[i].hidden=i!==current;
     });
     if(refocus) text[current].querySelector('a')?.focus({preventScroll:true});
-    const finish=()=>{scenes[previous].classList.remove('front');to.style.clipPath=''};
+    const finish=()=>scenes[previous].classList.remove('front');
     if(reduced.matches) return finish();
     const origin=delta>0?'71% 54%':'28% 51%';
-    gsap.fromTo(to,{clipPath:'circle(0% at '+origin+')'},{clipPath:'circle(115% at '+origin+')',duration:1.04,ease:'power3.inOut',onComplete:finish});
-    gsap.fromTo(text[current].querySelectorAll('.mask span'),{yPercent:108},{yPercent:0,duration:.92,stagger:.09,ease:'power4.out',overwrite:true});
-    gsap.fromTo(text[current].querySelectorAll('p,a'),{opacity:0,y:10},{opacity:1,y:0,duration:.55,delay:.24,stagger:.055,overwrite:true});
+    reveal=to.animate({clipPath:['circle(0% at '+origin+')','circle(110% at '+origin+')']},
+      {duration:720,easing:'cubic-bezier(.55,.06,.18,1)'});
+    reveal.onfinish=finish;
   }
-  root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>button.onclick=()=>show(Number(button.dataset.direction)));
+  root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>{
+    const delta=Number(button.dataset.direction);
+    button.onclick=()=>show(delta);
+    button.addEventListener('pointerenter',()=>prepare(indexOf(delta)),{passive:true});
+    button.addEventListener('focus',()=>prepare(indexOf(delta)));
+  });
   root.addEventListener('keydown',e=>{
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(e.key==='ArrowRight'?1:-1)}
   });
@@ -97,14 +118,39 @@ const scenes = [
     if(Math.abs(x)>55 && Math.abs(x)>Math.abs(y)*1.5) show(x>0?-1:1);
     start=undefined;
   });
-  const mm=gsap.matchMedia();
-  mm.add('(prefers-reduced-motion:no-preference)',()=>{
-    const title=root.querySelector<HTMLElement>('.cover-body')!;
-    gsap.timeline({scrollTrigger:{trigger:root,start:'top top',end:()=>'+='+Math.max(100,root.offsetHeight-(document.querySelector('body>header')?.clientHeight??80)-4),scrub:true,invalidateOnRefresh:true}})
-      .to(scenery,{yPercent:14,scale:1.055,autoAlpha:1,ease:'none',duration:.98},0)
-      .to(scenery,{autoAlpha:0,duration:.02},.98)
-      .to(title,{yPercent:-12,autoAlpha:0,duration:.42,ease:'power1.in'},0);
+  // Use compositor transforms only. Layout is measured on resize, never in a scroll frame.
+  const header=document.querySelector('body>header')!;
+  let distance=0,last=-1,frame=0;
+  function paint(){
+    frame=0;
+    if(!distance)return;
+    const progress=Math.min(1,Math.max(0,scrollY/distance));
+    if(last===progress)return;
+    last=progress;
+    const p=reduced.matches?0:progress, fade=Math.min(1,p/.42);
+    scenery.style.transform=p?'translateY('+p*14+'%) scale('+(1+p*.055)+')':'';
+    scenery.style.visibility=progress===1?'hidden':'';
+    title.style.transform=fade?'translateY('+(-12*fade)+'%)':'';
+    title.style.opacity=String(1-fade*fade);
+    title.style.visibility=fade===1?'hidden':'';
+  }
+  function measure(){
+    distance=Math.max(100,root.offsetHeight-header.clientHeight-4);
+    last=-1;
+    if(!frame) paint();
+  }
+  function onScroll(){if(!frame) frame=requestAnimationFrame(paint)}
+  const observer=new IntersectionObserver(([entry])=>{
+    root.toggleAttribute('data-paused',!entry.isIntersecting);
+    if(entry.isIntersecting)window.addEventListener('scroll',onScroll,{passive:true});
+    else window.removeEventListener('scroll',onScroll);
+    onScroll();
   });
+  observer.observe(root);
+  // The first observer delivery runs after layout. Avoid forcing a synchronous
+  // layout of the entire page while the parser is still finishing the HTML.
+  new ResizeObserver(measure).observe(root);
+  reduced.addEventListener('change',measure);
 </script>
 <style>
   .cover{--page:0;--inset:max(8vw,calc((100vw - 1630px)/2));position:relative;isolation:isolate;display:flex;align-items:center;height:100svh;min-height:650px;background:#081c20;color:#fff9ea;overflow:hidden;touch-action:pan-y pinch-zoom}
@@ -117,7 +163,9 @@ const scenes = [
   .scene:first-child img{object-position:65% 2%}
   .scene:nth-child(3)::after{content:'';position:absolute;inset:0;background:linear-gradient(85deg,#170e11cc 0%,#2212184d 58%,transparent)}
   .landscape::after{content:'';z-index:3;background:linear-gradient(180deg,#041415aa,transparent 22%,transparent 73%,#030e12b8),linear-gradient(90deg,#05141652 0%,#06111312 52%,transparent 76%)}
-  .light{z-index:4;mix-blend-mode:screen}
+  .light{z-index:4}
+  @media(max-width:640px){.light i:nth-child(even){display:none}}
+  @media(prefers-reduced-motion:reduce){.light{display:none}}
   .light i{width:2px;height:2px;position:absolute;top:var(--y);left:var(--x);background:#ffe2a6;border-radius:100%;box-shadow:0 0 5px 1px #ebbf6d;animation:glow var(--t) var(--delay) infinite linear}
   @keyframes glow{0%,100%{opacity:0}0%{transform:translate(0,12px)}42%{opacity:.63}100%{transform:translate(-32px,-61px)}}
   .cover-body{position:relative;margin:calc(var(--header)*.25) 0 0 var(--inset);width:50%;text-shadow:0 3px 18px #0513163d}
@@ -147,11 +195,13 @@ const scenes = [
   @keyframes beckon{50%{transform:translateY(5px)}}
   .legend{font-size:clamp(12px,.84vw,15px);letter-spacing:.08em;color:#fffaedce;text-shadow:0 1px 4px #120e0d}
   @media(prefers-reduced-motion:no-preference){
-    .scene-copy:first-child .mask span{animation:typeset 1.05s var(--ease) backwards}
-    .scene-copy:first-child .mask+.mask span{animation-delay:.12s}
+    .scene-copy .mask span{animation:typeset .78s var(--ease) backwards}
+    .scene-copy .mask+.mask span{animation-delay:.09s}
     @keyframes typeset{from{transform:translateY(97%)}}
-    .scene-copy:first-child p,.scene-copy:first-child .explore{animation:arrive .95s .12s var(--ease) backwards}
+    .scene-copy p,.scene-copy .explore{animation:arrive .64s .06s var(--ease) backwards}
   }
+  .cover[data-paused] .light i,.cover[data-paused] .down svg{animation-play-state:paused}
+  .cover[aria-busy=true] .counter i::before{background:var(--paper)}
   @media(min-aspect-ratio:1.88/1) and (min-width:961px) {
     .scene:first-child{left:auto;width:calc(100svh * 1.74);right:4%;mask-image:linear-gradient(to right,transparent,#000 25%,#000 90%,transparent),linear-gradient(transparent,#000 10%);mask-composite:intersect}
     .landscape{background:linear-gradient(105deg,#061e21,#12211b)}

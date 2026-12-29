@@ -24,7 +24,13 @@ const photos = [
       {photos.map((photo,i)=>
         <figure>
           <button type="button" class="photo" aria-haspopup="dialog" aria-label={'放大查看'+photo.title}>
-            <img src={'/images/'+photo.image+'.webp'} alt={photo.alt} loading="lazy" decoding="async" />
+            <template>
+              <picture>
+                {photo.image==='vats' && <source type="image/avif" srcset="/media/vats-sm.avif 1x, /media/vats.avif 2x" />}
+                <img src={'/images/'+photo.image+'.webp'} alt={photo.alt} decoding="async" />
+              </picture>
+            </template>
+            <noscript><img src={'/images/'+photo.image+'.webp'} alt={photo.alt} loading="lazy" decoding="async" /></noscript>
             <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11V4h7m6 0h7v7M4 17v7h7m6 0h7v-7"/></svg>
           </button>
           <figcaption>
@@ -55,6 +61,8 @@ const photos = [
   </dialog>
 </section>
 <script>
+  import { mountImage, near } from './journey-viewport';
+
   const film = document.querySelector<HTMLElement>('[data-film]')!;
   const items = [...film.querySelectorAll('figure')];
   const counter = document.querySelector<HTMLElement>('[data-current]')!;
@@ -64,16 +72,13 @@ const photos = [
   const single = matchMedia('(max-width:760px)');
   const track = document.querySelector<HTMLElement>('.album-foot .track')!;
   const last = () => items.length - (single.matches?1:2);
-  let selected=0;
+  let selected=0, stride=0;
   let destination:number | null=null;
-  const offset = (i:number) => items[i].offsetLeft - items[0].offsetLeft;
-  function show(i:number){
-    destination = Math.min(last(),Math.max(i,0));
-    film.scrollTo({left:offset(destination),behavior:motionOff.matches?'instant':'smooth'});
-  }
-  function update(){
-    let i=0;
-    while(i<last() && film.scrollLeft>(offset(i)+offset(i+1))/2) i++;
+  const clamp = (i:number) => Math.min(last(),Math.max(i,0));
+  function update(force=false){
+    if(!stride) return;
+    const i=clamp(Math.round(film.scrollLeft/stride));
+    if(!force && selected===i) return;
     selected=i;
     const label=String(i+1).padStart(2,'0')+(single.matches?'':' – '+String(i+2).padStart(2,'0'));
     if(counter.textContent!==label) counter.textContent=label;
@@ -81,6 +86,35 @@ const photos = [
     next.setAttribute('aria-disabled',String(i===last()));
     track.style.setProperty('--read',String((i+items.length-last())/items.length));
   }
+  function measure(){
+    // Equal-width slides only require a single measurement per resize.
+    stride=items[1].offsetLeft-items[0].offsetLeft;
+    destination=null;
+    update(true);
+  }
+  function show(i:number){
+    if(!stride) measure();
+    const target=clamp(i);
+    mountImage(items[target]);
+    if(!single.matches) mountImage(items[target+1]);
+    const jump=motionOff.matches || Math.abs(target-selected)>1;
+    destination=jump?null:target;
+    film.scrollTo({left:stride*target,behavior:jump?'instant':'smooth'});
+    if(jump) update();
+  }
+  near(film,()=>{
+    // Wait for the album vertically, then watch only the horizontal window.
+    const photos=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting) continue;
+        photos.unobserve(entry.target);
+        mountImage(entry.target as HTMLElement);
+      }
+    },{root:film});
+    items.forEach(item=>photos.observe(item));
+    new ResizeObserver(measure).observe(film);
+    film.addEventListener('scroll',()=>update(),{passive:true});
+  });
   prev.addEventListener('click',()=>show((destination??selected)-1));
   next.addEventListener('click',()=>show((destination??selected)+1));
   film.addEventListener('keydown',e=>{
@@ -88,23 +122,27 @@ const photos = [
     const keys:Record<string,number>={ArrowLeft:pos-1,ArrowRight:pos+1,Home:0,End:last()};
     if(Object.hasOwn(keys,e.key)){e.preventDefault();show(keys[e.key])}
   });
-  film.addEventListener('scroll',update,{passive:true});
   for(const event of ['scrollend','pointerdown','wheel']) film.addEventListener(event,()=>destination=null,{passive:true});
-  new ResizeObserver(()=>{destination=null;update()}).observe(film);
-  update();
   const preview = document.querySelector<HTMLDialogElement>('#album-preview')!;
+  const photo = preview.querySelector('.preview-photo')!;
+  const caption = preview.querySelector('p')!;
+  const number = preview.querySelector('[data-number]')!;
   let viewing=0;
   const back = preview.querySelector<HTMLButtonElement>('[data-back]')!;
   const forward = preview.querySelector<HTMLButtonElement>('[data-forward]')!;
   function display(i:number){
     if(i<0 || i>=items.length) return;
     viewing=i;
-    const image = items[viewing].querySelector('img')!;
-    const enlarged = image.cloneNode(true) as HTMLImageElement;
-    enlarged.loading='eager';
-    preview.querySelector('.preview-photo')!.replaceChildren(enlarged);
-    preview.querySelector('p')!.textContent=image.alt;
-    preview.querySelector('[data-number]')!.textContent=(i+1)+' / '+items.length;
+    const enlarged = mountImage(items[i]).cloneNode(true) as HTMLImageElement;
+    function render(){
+      if(viewing!==i) return;
+      photo.replaceChildren(enlarged);
+      caption.textContent=enlarged.alt;
+      number.textContent=(i+1)+' / '+items.length;
+    }
+    // Keep the previous image and caption together until the new one is ready.
+    if(preview.open) enlarged.decode().then(render,render);
+    else render();
     back.setAttribute('aria-disabled',String(!i));
     forward.setAttribute('aria-disabled',String(i===items.length-1));
   }
@@ -146,6 +184,7 @@ const photos = [
   .film::-webkit-scrollbar{display:none}
   figure{flex:0 0 var(--size);scroll-snap-align:start;min-width:0}
   .photo{display:block;position:relative;width:100%;background:#dfd7c6;overflow:hidden;aspect-ratio:1.5;cursor:zoom-in}
+  .photo picture{display:contents}
   .photo:focus-visible{outline-offset:-4px;outline:3px solid #eac886}
   .photo svg,.close{position:absolute;right:14px;top:14px;background:#231e25ad;border-radius:50%;color:white;width:44px;height:44px;display:grid;place-items:center;z-index:2}
   .photo svg,.close svg{fill:none;stroke:currentColor;stroke-width:1.45;padding:11px}

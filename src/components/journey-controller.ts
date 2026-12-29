@@ -1,0 +1,122 @@
+import type { EmblaCarouselType } from 'embla-carousel';
+import { initOrigins } from './origins-controller';
+import { mountImage, near, scrollZone, smooth } from './journey-viewport';
+
+function wireKeys(buttons: HTMLButtonElement[], choose: (i:number)=>void) {
+  buttons.forEach((button,i)=>{
+    button.addEventListener('click',()=>choose(i));
+    button.addEventListener('keydown',event=>{
+      const last=buttons.length-1;
+      const next=({ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last} as Record<string,number>)[event.key];
+      if(next===undefined) return;
+      event.preventDefault();
+      const index=Math.min(last,Math.max(0,next));
+      choose(index);
+      buttons[index].focus({preventScroll:true});
+    });
+  });
+}
+
+function initCellar(cellar:HTMLElement, fruitIndex:()=>number) {
+  const tunnel=cellar.querySelector<HTMLElement>('[data-tunnel]')!;
+  const steps=cellar.querySelector<HTMLElement>('[data-steps]')!;
+  const buttons=[...steps.querySelectorAll('button')];
+  const frames=[...cellar.querySelectorAll<HTMLElement>('[data-photo]')];
+  const descriptions=cellar.querySelectorAll<HTMLElement>('[data-description]');
+  let stage=buttons.findIndex(btn=>btn.getAttribute('aria-pressed')==='true');
+  let visible=stage;
+
+  // Only a selected frame enters the DOM. Keep the previous frame while loading.
+  near(cellar,()=>mountImage(frames[stage]));
+  wireKeys(buttons, index=>{
+    if(index===stage) return;
+    buttons[stage].setAttribute('aria-pressed','false');
+    descriptions[stage].hidden=true;
+    stage=index;
+    buttons[index].setAttribute('aria-pressed','true');
+    descriptions[index].hidden=false;
+    buttons.forEach((button,i)=>button.dataset.passed=String(i<=index));
+    steps.style.setProperty('--progress',index*100/(buttons.length-1)+'%');
+    const image=mountImage(frames[index]);
+    const reveal=()=>{
+      if(index!==stage || visible===index || !image.naturalWidth) return;
+      frames[visible].setAttribute('aria-hidden','true');
+      frames[index].setAttribute('aria-hidden','false');
+      visible=index;
+    };
+    void image.decode().then(reveal, reveal);
+  });
+
+  let start=0, distance=1, from=0, last=-1;
+  return scrollZone(cellar,matchMedia('(prefers-reduced-motion:no-preference)'),()=>{
+    const view=cellar.getBoundingClientRect();
+    start=scrollY+view.top-innerHeight;
+    distance=Math.min(innerHeight*.79,view.height*.83);
+    from=matchMedia('(max-width:760px)').matches ? 50 : 16.5+fruitIndex()*22.3;
+    last=-1;
+  },()=>{
+    const t=smooth((scrollY-start)/distance);
+    if(t===last) return;
+    last=t;
+    tunnel.style.setProperty('--aperture',(8+t*88)+'%');
+    tunnel.style.setProperty('--focus',(from+(50-from)*t)+'%');
+    tunnel.style.setProperty('--zoom',String(1.115-t*.115));
+  },()=>tunnel.removeAttribute('style'));
+}
+
+export function initJourney(root: HTMLElement) {
+  const deck=root.querySelector<HTMLElement>('[data-deck]')!;
+  const buttons=[...deck.querySelectorAll<HTMLButtonElement>('[data-fruit]')];
+  const [prev,next]=root.querySelectorAll<HTMLButtonElement>('[data-shift]');
+  const count=root.querySelector<HTMLElement>('[data-count]')!;
+  const notes=root.querySelectorAll<HTMLElement>('[data-note]');
+  const narrow=matchMedia('(max-width:760px)');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+  const origins=root.querySelector<HTMLElement>('#origins');
+  const updateFruit=origins ? initOrigins(origins) : undefined;
+  let current=0;
+  let slider: EmblaCarouselType | undefined;
+  const reposition=initCellar(root.querySelector<HTMLElement>('#cellar')!,()=>current);
+
+  function showFruit() {
+    buttons.forEach((button,i)=>{
+      if(!narrow.matches || Math.abs(current-i)<=1) mountImage(button);
+    });
+  }
+  function select(index:number, fromDrag=false) {
+    if(index<0 || index>=buttons.length || current===index) return;
+    buttons[current].setAttribute('aria-pressed','false');
+    notes[current].hidden=true;
+    current=index;
+    const button=buttons[index];
+    button.setAttribute('aria-pressed','true');
+    notes[index].hidden=false;
+    count.textContent=String(index+1);
+    prev.setAttribute('aria-disabled',String(index===0));
+    next.setAttribute('aria-disabled',String(index===buttons.length-1));
+    showFruit();
+    if(!fromDrag) slider?.scrollTo(index,reduce.matches);
+    updateFruit?.(button.getAttribute('aria-label')!,button.dataset.fruit!);
+    reposition();
+  }
+  wireKeys(buttons,select);
+  prev.addEventListener('click',()=>select(current-1));
+  next.addEventListener('click',()=>select(current+1));
+
+  async function setupDeck() {
+    showFruit();
+    if(!narrow.matches) {
+      slider?.destroy();
+      slider=undefined;
+      return;
+    }
+    const {default:EmblaCarousel}=await import('embla-carousel');
+    if(!narrow.matches || slider) return;
+    slider=EmblaCarousel(deck,{align:'start',startIndex:current,duration:22,containScroll:'keepSnaps'});
+    slider.on('select',api=>select(api.selectedScrollSnap(),true));
+  }
+  near(deck,()=>{
+    void setupDeck();
+    narrow.addEventListener('change',setupDeck);
+  },200);
+}

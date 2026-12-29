@@ -11,22 +11,10 @@ export default defineConfig({
   output: 'static',
   adapter: node({ mode: 'standalone' }),
   integrations: [react()],
+  build: { inlineStylesheets: 'always' },
   security: site ? { allowedDomains: [{ hostname: new URL(site).hostname, protocol: 'https' }] } : {},
   vite: {
     server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**'] } },
-    // Keep the graphics engine cacheable when the bottle geometry or shaders change.
-    build: {
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              { name: 'three-core', test: /[/\\]three[/\\]build[/\\]three\.core\.js$/ },
-              { name: 'three-webgl', test: /[/\\]three[/\\]build[/\\]three\.module\.js$/ },
-            ],
-          },
-        },
-      },
-    },
   },
   devToolbar: { enabled: false },
   trailingSlash: 'never',

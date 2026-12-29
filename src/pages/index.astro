@@ -1,6 +1,7 @@
 ---
+import ResponsivePhoto from '../components/ResponsivePhoto.astro';
 import Layout from '../layouts/Layout.astro';
-import Journey from '../components/Journey';
+import Journey from '../components/Journey.astro';
 import ForestCover from '../components/ForestCover.astro';
 const archive = [
   ['license','食品生产许可','2023 — 2028'],
@@ -12,7 +13,7 @@ const archive = [
 ---
 <Layout home title="圣果酶原液" image="/images/forest-bottle.webp?v=sgm" description="来自贵州台江的植物 SOD 发酵饮品。随圣心生物走近刺梨、猕猴桃、杨梅与桑椹，了解圣果酶原液的陶坛发酵工艺、品质档案与合作方式。">
   <ForestCover />
-  <Journey home client:load />
+  <Journey home />
   <section class="wrap company">
     <div class="editorial" data-reveal>
       <p class="label" lang="en">OUR ROOTS</p>
@@ -40,7 +41,9 @@ const archive = [
     </nav>
   </section>
   <section class="connect">
-    <img src="/images/mountain.webp" alt="" loading="lazy" />
+    <ResponsivePhoto name="mountain">
+      <img src="/images/mountain.webp" alt="" loading="lazy" decoding="async" />
+    </ResponsivePhoto>
     <div class="wrap" data-reveal>
       <h2>与圣心谈合作</h2>
       <p>了解渠道经销、企业礼赠与场景合作</p>
@@ -76,6 +79,18 @@ const archive = [
       .photo picture img,.connect img{animation:move-in linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
       @keyframes move-in{from{transform:scale(1.125) translateY(-4%)}to{transform:scale(1.125) translateY(4%)}}
     }
+  }
+  /* Keep the cover's initial layout small. Reserve the measured mobile
+     content heights, then let the browser remember actual sizes on scroll. */
+  @media screen and (max-width:760px){
+    :global(#orchard),:global(#cellar),:global(#origins),.company,.records,.connect,:global(.site-foot){content-visibility:auto}
+    :global(#orchard){contain-intrinsic-block-size:auto min(887px,calc(360px + 100vw))}
+    :global(#cellar){contain-intrinsic-block-size:auto max(660px,89svh)}
+    :global(#origins){contain-intrinsic-block-size:auto min(945px,calc(490px + 80vw))}
+    .company{contain-intrinsic-block-size:auto calc(370px + 70vw)}
+    .records{contain-intrinsic-block-size:auto 650px}
+    .connect{contain-intrinsic-block-size:auto 190px}
+    :global(.site-foot){contain-intrinsic-block-size:auto 560px}
   }
   @media(max-width:760px){
     .company,.records{grid-template-columns:1fr;gap:36px;padding-block:72px}

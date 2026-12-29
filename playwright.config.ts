@@ -13,7 +13,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'node ./dist/server/entry.mjs',
+    command: 'node server.mjs',
     env: { HOST:'127.0.0.1', PORT:'4397', INQUIRY_MODE:'local', DATABASE_URL:'', SMTP_HOST:'' },
     url: baseURL + '/healthz',
     reuseExistingServer:false,

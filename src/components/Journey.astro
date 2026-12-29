@@ -1,0 +1,123 @@
+---
+import s from './Journey.module.css';
+import Origins from './Origins.astro';
+
+interface Props { home?: boolean }
+const { home=false }=Astro.props;
+const fruits = [
+  { name: '刺梨', image: 'rose', note: '果皮从青绿转为金黄，细刺间透出果香。' },
+  { name: '猕猴桃', image: 'vine', note: '宽大的叶片下，猕猴桃沿着藤蔓垂落。' },
+  { name: '杨梅', image: 'bayberry', note: '杨梅由红转紫，细密的果肉包裹着一枚果核。' },
+  { name: '桑椹', image: 'dew', note: '一粒粒小果聚成一串，成熟时从红色转为紫黑。' }
+];
+const stages = [
+  {
+    name:'原料甄选', title:'从果实到鲜蔬', note:'挑选刺梨等果蔬，经过清洗与预处理，为发酵做好准备。',
+    photo:'field', alt:'山坡上，人们在枝叶间采摘红色果实'
+  },
+  {
+    name:'初次发酵', title:'果蔬相遇，发酵开始', note:'将处理后的果蔬原料送入发酵环节，开始初次发酵。',
+    photo:'storage', alt:'车间里，金黄色封布覆盖着成排的陶坛'
+  },
+  {
+    name:'陶坛窖藏', title:'入坛之后，静待发酵', note:'果蔬经过初次发酵，再转入陶坛，继续发酵与窖藏。',
+    photo:'cellar', alt:'两列陶坛之间延伸的窖藏长廊'
+  },
+  {
+    name:'过滤调配', title:'从发酵到调配', note:'发酵完成后，原液依次经过过滤、调配与均质。',
+    photo:'workroom', alt:'生产车间里的不锈钢工作台与观察窗'
+  },
+  {
+    name:'灌装质检', title:'走出窖藏，装入瓶中', note:'灌装后的成品接受检验，再按相应要求储存。',
+    photo:'workshop', alt:'戴着口罩和工作帽的员工在生产线旁操作'
+  }
+];
+const cellarStage = stages.findIndex(({photo})=>photo==='cellar');
+const arrow='M1 10H30M22 2l8 8-8 8';
+---
+<div class={s.journey} data-journey>
+  <section class={'wrap '+s.orchard} id="orchard" aria-label="果实图鉴">
+    <div class={s.atlasHeader} data-atlas>
+      <div>
+        <span class={s.label} lang="en">THE ORCHARD</span>
+        <h2>{home ? '从一颗刺梨开始':'四种果实，一瓶原液'}</h2>
+        <p>刺梨、猕猴桃、杨梅和桑椹，都是圣果酶原液的果实原料。</p>
+      </div>
+      <div class={s.arrows}>
+        <span><span data-count>1</span><b>/</b>{fruits.length}</span>
+        {['上一种果实','下一种果实'].map((label,i)=>
+          <button type="button" aria-label={label} aria-disabled={i===0?'true':'false'} data-shift={i===0?-1:1}>
+            <svg aria-hidden="true" viewBox="0 0 32 20" width="30" height="20" fill="none" stroke="currentColor" stroke-width="1.4" style={i===0?'transform:rotate(180deg)':undefined}>
+              <path d={arrow}/>
+            </svg>
+          </button>)}
+      </div>
+    </div>
+    <div class={s.viewport} data-deck>
+      <div role="group" aria-label="选择果实" class={s.fruits}>
+        {fruits.map((fruit,i)=>{
+          const photo=!home && i===0?'orchard':fruit.image;
+          const src='/images/'+photo+'.webp';
+          return <button type="button" class={s.fruit} aria-label={fruit.name} aria-pressed={i===0?'true':'false'} data-fruit={fruit.image}>
+            <span class={s.fruitShot} data-finish={i===0?'':undefined}>
+              <template>
+                <picture>
+                  <source type="image/avif" srcset={'/media/'+photo+'.avif'}/>
+                  <img src={src} alt="" decoding="async" draggable="false"/>
+                </picture>
+              </template>
+              <noscript><img src={src} alt="" loading="lazy"/></noscript>
+            </span>
+            <span class={s.fruitName}>{fruit.name}<i>0{i+1}</i></span>
+          </button>
+        })}
+      </div>
+    </div>
+    <div class={s.orchardBottom}>
+      <p aria-live="polite">{fruits.map(({note},i)=><span data-note hidden={i!==0}>{note}</span>)}</p>
+      <a href="#cellar" class={s.next}>看看果实如何入坛
+        <svg aria-hidden="true" viewBox="0 0 32 20" width="30" height="20" fill="none" stroke="currentColor" stroke-width="1.4"><path d={arrow}/></svg>
+      </a>
+    </div>
+  </section>
+  <section id="cellar" class={s.cellar} data-cellar aria-label="发酵与生产工艺">
+    <div class={s.tunnel} data-tunnel>
+      {stages.map(({photo,alt},i)=>
+        <div class={s.frame} data-photo={photo} aria-hidden={i!==cellarStage?'true':'false'}>
+          <template>
+            {i===cellarStage ?
+              <picture>
+                <source media="(max-aspect-ratio: 4/5)" srcset="/images/cellar-portrait.webp"/>
+                <source media="(max-width: 1400px)" srcset="/images/cellar-medium.webp"/>
+                <img src="/images/cellar.webp" alt={alt} decoding="async"/>
+              </picture>
+              : <picture>
+                {photo==='field' && <source type="image/avif" srcset="/media/field-sm.avif 800w, /media/field.avif 1340w" sizes="100vw"/>}
+                <img src={'/images/'+photo+'.webp'} alt={alt} decoding="async"/>
+              </picture>}
+          </template>
+          {i===cellarStage && <noscript><img src="/images/cellar.webp" alt={alt} loading="lazy"/></noscript>}
+        </div>)}
+    </div>
+    <div class={'wrap '+s.cellarBody}>
+      <div class={s.caption}>
+        <div aria-live="polite">
+          {stages.map(({title,note},i)=><div data-description hidden={i!==cellarStage}><h2>{title}</h2><p>{note}</p></div>)}
+        </div>
+        <a href="/quality" class={s.next}>查看品质档案
+          <svg aria-hidden="true" viewBox="0 0 32 20" width="30" height="20" fill="none" stroke="currentColor" stroke-width="1.4"><path d={arrow}/></svg>
+        </a>
+      </div>
+      <div role="group" aria-label="选择工艺步骤" class={s.steps} data-steps style={'--progress:'+cellarStage*100/(stages.length-1)+'%'}>
+        {stages.map(({name},i)=><button type="button" data-passed={String(i<=cellarStage)} aria-pressed={i===cellarStage?'true':'false'}><span>{name}</span></button>)}
+      </div>
+      <noscript><ol>{stages.map(({name,note})=><li>{name}　{note}</li>)}</ol></noscript>
+    </div>
+  </section>
+  {home && <Origins fruit={fruits[0]}/>}
+</div>
+
+<script>
+  import { initJourney } from './journey-controller';
+  initJourney(document.querySelector<HTMLElement>('[data-journey]')!);
+</script>

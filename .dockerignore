@@ -10,3 +10,7 @@
 !licenses/
 !licenses/**
 !Dockerfile
+!server.mjs
+!scripts/
+scripts/*
+!scripts/prepare-static.mjs

@@ -1,6 +1,7 @@
 ---
+import ResponsivePhoto from '../components/ResponsivePhoto.astro';
 import Layout from '../layouts/Layout.astro';
-import Journey from '../components/Journey';
+import Journey from '../components/Journey.astro';
 import MountainLines from '../components/MountainLines.astro';
 ---
 <Layout title="原料与工艺" description="从贵州台江的山林走进陶坛长廊。了解圣果酶原液的果蔬原料，以及从挑选、发酵、窖藏到灌装质检的过程。" image="/images/cellar.webp">
@@ -23,9 +24,13 @@ import MountainLines from '../components/MountainLines.astro';
             {[0,90,180,270].map(angle=><path d="M0-253 4-247 0-241 -4-247Z" fill="currentColor" stroke="none" transform={'rotate('+angle+')'}/>)}
           </svg>
           <div class="photos">
-            <img class="night" width="1720" height="966" src="/images/vats.webp" alt="窖藏长廊两侧密布黄布封口的陶坛" fetchpriority="high" />
+            <ResponsivePhoto name="vats">
+              <img class="night" width="1720" height="966" src="/images/vats.webp" alt="窖藏长廊两侧密布黄布封口的陶坛" fetchpriority="high" />
+            </ResponsivePhoto>
             <div class="day">
-              <img width="1040" height="780" src="/images/harvest.webp" alt="采摘者背着果篮，在山坡上采摘枝头的红果" fetchpriority="high" />
+              <ResponsivePhoto name="harvest">
+                <img width="1040" height="780" src="/images/harvest.webp" alt="采摘者背着果篮，在山坡上采摘枝头的红果" fetchpriority="high" />
+              </ResponsivePhoto>
             </div>
           </div>
           <div class="grip" aria-hidden="true">
@@ -49,7 +54,7 @@ import MountainLines from '../components/MountainLines.astro';
     </div>
   </header>
 
-  <Journey client:visible={{rootMargin:'300px'}} />
+  <Journey />
 
   <section class="after">
     <a class="wrap next" href="/product" aria-label="认识圣果酶原液">

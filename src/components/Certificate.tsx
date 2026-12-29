@@ -28,8 +28,9 @@ export default function Certificate({src, alt, ...props}: Props) {
     '--scan-y': -100 * scan.top / h + '%',
   } as CSSProperties;
   return <span className={s.fit} data-certificate={name} style={style}>
-    <span className={s.paper} data-paper="">
+    <picture className={s.paper} data-paper="">
+      {src.endsWith('.webp') && <source media="(max-width: 780px)" type="image/avif" srcSet={'/media/'+name+'-sm.avif'} />}
       <img src={src} alt={alt} draggable={false} {...props} />
-    </span>
+    </picture>
   </span>;
 }

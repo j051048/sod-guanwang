@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { TransformWrapper, TransformComponent, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
-import 'react-zoom-pan-pinch/dist/styles.css';
+import type { ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
 import Certificate from './Certificate';
 import s from './DocumentReader.module.css';
 
@@ -84,6 +83,7 @@ type Props = { src: string; title: string; onClose: () => void };
 export function DocumentReader({ src, title, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const transform = useRef<ReactZoomPanPinchRef>(null);
+  const [viewer, setViewer] = useState<typeof import('./readerZoom')>();
   const [page, setPage] = useState(1);
   const [percent, setPercent] = useState(100);
   const [failed, setFailed] = useState(false);
@@ -91,9 +91,14 @@ export function DocumentReader({ src, title, onClose }: Props) {
   const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
 
   useEffect(() => {
+    // Show the native dialog immediately so Escape and focus work during loading.
     const el = dialog.current!;
     el.showModal();
     el.querySelector('button')?.focus({ preventScroll: true });
+    import('./readerZoom').then(
+      module => { if (el.open) setViewer(module); },
+      () => { if (el.open) setFailed(true); },
+    );
     return () => { el.close(); };
   }, []);
 
@@ -132,15 +137,18 @@ export function DocumentReader({ src, title, onClose }: Props) {
       <button className={s.close} onClick={() => dialog.current?.close()} aria-label="关闭"><Icon name="close"/></button>
     </header>
     <div className={s.viewport} data-scale={percent}>
-      <TransformWrapper ref={transform} key={page} minScale={1} maxScale={6}
+      {viewer ? <viewer.TransformWrapper ref={transform} key={page} minScale={1} maxScale={6}
         doubleClick={{ mode: 'toggle', step: .8, animationTime: ms }}
         onTransform={(_, state) => setPercent(Math.round(state.scale * 100))}>
-        <TransformComponent wrapperStyle={{width:'100%',height:'100%'}}
+        <viewer.TransformComponent wrapperStyle={{width:'100%',height:'100%'}}
           contentStyle={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'}}>
           {pdf ? <ReportPage page={page} /> : failed ? <p>无法预览，请打开原图。</p> :
             <Certificate src={src} alt={title + '原图'} onError={() => setFailed(true)} />}
-        </TransformComponent>
-      </TransformWrapper>
+        </viewer.TransformComponent>
+      </viewer.TransformWrapper> :
+        <span className={s.message} role="status" style={{display:'grid', placeItems:'center', height:'100%'}}>
+          {!failed ? '正在载入…' : pdf ? '无法预览，请打开完整 PDF' : '无法预览，请打开原图'}
+        </span>}
     </div>
     <div className={s.toolbar}>
       {pdf && <div className={s.paging}>
@@ -150,8 +158,8 @@ export function DocumentReader({ src, title, onClose }: Props) {
       </div>}
       <div>
         <button disabled={percent <= 100} onClick={() => zoom(-1)} aria-label="缩小"><Icon name="minus"/></button>
-        <button onClick={() => zoom(0)} aria-label="适应窗口" title="适应窗口（0）" className={s.percent}>{percent}%</button>
-        <button disabled={percent >= 600} onClick={() => zoom(1)} aria-label="放大"><Icon name="plus"/></button>
+        <button disabled={!viewer} onClick={() => zoom(0)} aria-label="适应窗口" title="适应窗口（0）" className={s.percent}>{percent}%</button>
+        <button disabled={!viewer || percent >= 600} onClick={() => zoom(1)} aria-label="放大"><Icon name="plus"/></button>
       </div>
       <p>双击缩放，放大后可拖动</p>
     </div>

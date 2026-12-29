@@ -77,9 +77,12 @@ const questions = [
                 <i>0{index+1}</i>{fruit.name}<small lang="en">{names[index]}</small>
                 <svg viewBox="0 0 28 22" width="27" height="20" stroke="currentColor" fill="none" aria-hidden="true"><path d="M0 11h27M17 1l10 10-10 10"/></svg>
               </label>
-              <figure>
+              <figure data-fruit={fruit.image}>
                 <div class="lens">
-                  <img src={'/images/'+fruit.image+'.webp'} alt={fruit.name} loading="lazy" />
+                  <picture>
+                    <source type="image/avif" srcset={'/media/'+fruit.image+'.avif'}/>
+                    <img src={'/images/'+fruit.image+'.webp'} alt={fruit.name} loading="lazy" decoding="async" fetchpriority="low" />
+                  </picture>
                 </div>
                 <figcaption>{fruit.detail}</figcaption>
               </figure>
@@ -90,7 +93,7 @@ const questions = [
       </div>
     </section>
     <section class="proof">
-      <div class="proof-image"><img src="/images/cellar.webp" alt="从成排陶坛间看向窖藏室深处" loading="lazy"/></div>
+      <div class="proof-image"><img src="/images/cellar.webp" srcset="/images/cellar-medium.webp 1440w, /images/cellar.webp 2048w" sizes="(max-width:780px) 100vw, 50vw" alt="从成排陶坛间看向窖藏室深处" loading="lazy" decoding="async" fetchpriority="low"/></div>
       <div class="evidence" data-reveal>
         <p class="eyebrow" lang="en">ORIGIN &amp; QUALITY</p>
         <h2>从陶坛到瓶身</h2>
@@ -119,10 +122,39 @@ const questions = [
   </article>
 </Layout>
 
+<script>
+  // Native lazy loading alone can fetch all four hidden photos on first paint.
+  // Reveal each asset to the browser just before it is needed.
+  const folio=document.querySelector<HTMLElement>('.folio fieldset')!;
+  const galleryStart=matchMedia('(max-width:780px)').matches ? folio.querySelector('.lens')! : folio;
+  const proof=document.querySelector<HTMLElement>('.proof-image')!;
+  function prepare(input:HTMLInputElement){
+    folio.querySelector('[data-fruit="'+input.value+'"]')?.setAttribute('data-ready','');
+  }
+  const labels=folio.querySelectorAll<HTMLLabelElement>('label');
+  for(const label of labels) {
+    const radio=label.control as HTMLInputElement;
+    const load=()=>prepare(radio);
+    radio.addEventListener('change',load);
+    radio.addEventListener('focus',load,{once:true});
+    label.addEventListener('pointerenter',load,{once:true});
+  }
+  const approach=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting) continue;
+      if(target===galleryStart) prepare(folio.querySelector<HTMLInputElement>('input:checked')!);
+      else target.setAttribute('data-ready','');
+      approach.unobserve(target);
+    }
+  },{rootMargin:'160px 0px'});
+  approach.observe(galleryStart);
+  approach.observe(proof);
+</script>
+
 <style>
   .product{--rule:var(--line);color:var(--plum)}
   .intro{isolation:isolate;position:relative;overflow:hidden;background:#fcf9f2;border-top:1px solid #301a3512}
-  .intro::before{content:"";position:absolute;inset:0;background:url('/images/etching.webp') center bottom / 100% 100% no-repeat;opacity:.59;z-index:-1}
+  .intro::before{content:"";position:absolute;inset:0;background:url('/images/etching.webp') center bottom / 100% 100% no-repeat;background-image:image-set(url('/media/etching.avif') type('image/avif'),url('/images/etching.webp') type('image/webp'));opacity:.59;z-index:-1}
   .cover-grid{position:relative;min-height:clamp(640px,calc(100svh - var(--header)),1080px);display:grid;grid-template-columns:50% 50%;align-items:center}
   .foreword{padding:3vw 0 7.5vw 2.3vw;animation:arrive .95s var(--ease)}
   .eyebrow{font:550 clamp(14px,1.02vw,20px)/1.6 var(--sans);letter-spacing:.18em;display:flex;align-items:center;gap:18px;color:#85592b}
@@ -134,7 +166,7 @@ const questions = [
   .actions .text-link{gap:1.1em}
   .actions svg{transition:transform .35s var(--ease)}
   .actions a:hover svg{transform:translate(3px,-3px)}
-  .studio{position:relative;height:min(80svh,900px);min-height:535px;margin-right:1.8vw;color:#351633;filter:drop-shadow(0 0 8px #fff6e940)}
+  .studio{position:relative;height:min(80svh,900px);min-height:535px;margin-right:1.8vw;color:#351633}
   .dial{position:absolute;top:45%;left:50%;translate:-50% -50%;width:min(40vw,69svh,720px);color:#aa723f;opacity:.58;pointer-events:none;animation:bloom .92s var(--ease) backwards}
   @keyframes bloom{from{scale:.83;opacity:0}}
   .guide{position:absolute;bottom:8%;left:max(7.6vw,calc((100vw - 1820px)/2 + var(--gutter) + 2.3vw));display:flex;align-items:center;gap:14px;font-size:15px;letter-spacing:.13em}
@@ -164,6 +196,9 @@ const questions = [
   .lens::before,.lens::after{position:absolute;content:'';width:10px;height:10px;top:50%;left:0;transform:translate(-50%,-50%) rotate(45deg);background:#fde4b5}
   .lens::after{left:100%}
   .lens img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;clip-path:circle(47% at center)}
+  @media(scripting:enabled){
+    .folio figure:not([data-ready]) img,.proof-image:not([data-ready]) img{display:none}
+  }
   input:checked+label+figure img{animation:iris .85s var(--ease)}
   @keyframes iris{from{clip-path:circle(25% at center);opacity:.05;transform:scale(.94)}}
   figcaption{font-size:clamp(15px,1.17vw,22px);line-height:1.7;margin-top:2em;text-align:center;letter-spacing:.025em}
@@ -239,7 +274,7 @@ const questions = [
     h1{font-size:clamp(44px,min(12.7vw,8.5svh),74px);margin:.26em 0}
     .summary{font-size:clamp(14px,3.78vw,18px);line-height:1.72;letter-spacing:.015em}
     .actions{margin-top:20px;gap:25px}.actions .cta{font-size:15px;padding:12px 18px;min-height:46px}.actions .text-link{font-size:14px}
-    .intro::before{background-position:72% 100%;background-size:145% 80%;mask-image:linear-gradient(transparent 20%,black 50%,black 78%,#0004 96%)}
+    .intro::before{background-image:image-set(url('/media/etching-sm.avif') type('image/avif'),url('/images/etching.webp') type('image/webp'));background-position:72% 100%;background-size:145% 80%;mask-image:linear-gradient(transparent 20%,black 50%,black 78%,#0004 96%)}
     .studio{height:clamp(348px,calc(100svh - 395px),610px);min-height:0;max-height:none}
     .dial{width:min(80vw,calc(100svh - 436px),505px);min-width:min(74vw,335px);top:43%}
     .guide{display:none}

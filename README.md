@@ -63,11 +63,19 @@ npm.cmd run test:e2e
 
 端到端测试用本机 Chrome 启动独立的生产构建，使用 127.0.0.1 的 4397 端口和本地演示数据。若未安装 Chrome，可在新终端运行 `npx.cmd playwright install chromium`，不设置 PLAYWRIGHT_CHANNEL 即可使用 Playwright 自带浏览器。生产产物可用 `npm.cmd start` 单独启动，端口默认为 4321，先关闭占用同一端口的开发服务。
 
+## 性能与缓存
+
+执行 `npm.cmd run build` 时会同时生成 HTML、静态资源和预压缩缓存。生产环境通过 `npm.cmd start` 或 Dockerfile 默认命令启动 [server.mjs](server.mjs)。Coolify 若设过覆盖启动命令，需确保该命令也指向这个入口。直接启动 Astro 的内部入口会跳过缓存与压缩。
+
+浏览器每次访问 HTML 都会验证版本，静态图片和字体可复用一小时。替换同名图片后如需立即生效，请同时更新资源路径。带内容指纹的脚本使用长期缓存。原件由 Astro 响应，支持 PDF 分段请求。咨询 API 与健康检查始终禁用缓存。内存缓存仅收录构建清单中的公开文件，按未压缩和压缩数据合计限制为 24 MiB。
+
+详见[首访、复访、交互和本地服务性能报告](docs/performance.md)。浏览器回归测试加入了六个页面的首屏传输预算和缓存行为检查。
+
 ## 设计与内容维护
 
-- [首页封面](src/components/ForestCover.astro) 用 GSAP 与 ScrollTrigger 处理切景和滚动。通过底部箭头、触屏横滑或焦点区域内的方向键切换场景。 [GSAP 许可](https://gsap.com/standard-license/)。
-- [图鉴和工艺](src/components/Journey.tsx) 使用 Motion 与 Embla Carousel。选中的果实同步到[山果、陶坛和原液圆窗](src/components/Origins.tsx)。宽屏上可随滚动前进或倒回。手机、矮屏及启用减少动态效果的设备用章节按钮操作。
-- [产品页](src/pages/product.astro) 通过 [BottleStudy](src/components/BottleStudy.astro) 先显示静态图。[交互控制](src/components/bottleController.ts) 检查节流偏好和 WebGL 2，按需导入 [Three.js 场景](src/components/bottleScene.ts)，静止时停止渲染。图形上下文丢失时显示备用图。[Three.js 许可](licenses/three.txt)。
+- [首页封面](src/components/ForestCover.astro) 使用浏览器原生动画切景。首屏优先下载匹配屏幕比例的主图，其他场景等到指针靠近切换按钮、键盘聚焦或用户切换时加载。下一张图解码后再切换。
+- [图鉴和工艺](src/components/Journey.astro) 直接输出 HTML，窄屏接近图鉴时加载 Embla Carousel。选中的果实同步到[山果、陶坛和原液圆窗](src/components/Origins.astro)。宽屏上可随滚动前进或倒回。手机、矮屏及启用减少动态效果的设备用章节按钮操作。
+- [产品页](src/pages/product.astro) 通过 [BottleStudy](src/components/BottleStudy.astro) 先显示静态图。[交互控制](src/components/bottleController.ts) 检查节流偏好和 WebGL 2，按需导入[瓶身渲染器](src/components/bottleScene.ts)。静止、离开视口和切到后台时暂停绘制。图形上下文丢失时显示备用图。
 - [关于圣心](src/pages/about.astro) 包含 [山形线稿](src/components/MountainLines.astro) 和 [实景影集](src/components/CompanyAlbum.astro)。影集支持滑动、方向键、照片放大和 Esc 关闭。公司和品质页面的检测报告签发日均依据 HC20240614396A 原件第 2 页更新为 2024 年 7 月 3 日。
 - 本次新增的照片和题字局部已包含在源码中。在原始资料目录结构下，可另用 `node scripts/archive-media.mjs` 从原始品牌演示文稿提取相关媒体，需 Python 3 解包和 Sharp 转码。确认原始课件版本、媒体编号和用途后再执行。企业照片用于本地审阅，上线前请核对活动照片、人物肖像和手稿的公开授权。
 - [品质档案](src/components/QualityArchive.tsx) 与 [咨询表单](src/components/ContactForm.tsx) 使用 [affectUI Clean](https://github.com/flohoeller/affectui) 的分段选择、对话框、文本框和按钮。源文件位于 [组件目录](src/components/ui)，保留 [许可](licenses/affectui.txt)。结构、色彩与字体分别在 [页面模板](src/layouts/Layout.astro) 和 [全局样式](src/styles/global.css) 中维护。
@@ -78,5 +86,5 @@ npm.cmd run test:e2e
 - 企业主体为贵州圣心生物技术有限公司。页面、网站图标和瓶身均使用企业指定的绿色[圣果酶商标](public/images/shengguomei.webp)。影集首图使用品牌课件第 27 页的生产基地设备照片。重新导出原始资料时，媒体脚本不会用旧标识覆盖商标，也不会重新引入已撤下的合影。
 - 紫金山纹瓶为创意包装示意。现售版确认后，请同步更新横竖封面、[瓶身贴图](public/study/foil.webp) 与[静态瓶图](public/study/bottle.webp)，核对实物正背面、配料、净含量和贮存信息。重新渲染示意瓶时，请在装有 Chrome 与 Noto SC 字体的电脑上启动本地开发服务，端口为 4321。先执行 `node scripts/bottle-label.mjs`，再执行 `node scripts/bottle-poster.mjs`。这两条命令将分别覆盖瓶身贴图和静态瓶图。
 - 发布前请复核影像、手稿、证照及报告的公开授权，尤其是原图里的个人信息与二维码。营业执照为 2016 年历史副本。正式上线前请企业提供最新副本，确认隐私说明、联系方式及实际收件配置。
-- 网站已包含 WebP 和中文字体子集。只有更新素材时才需要在原工作区执行 `npm.cmd run optimize:media`。新增文案后，可用安装了 fonttools 的 Python 执行 `python scripts/fonts.py`，默认使用 Windows 字体目录下的 Noto SC 可变字体。字体许可在 [public/fonts](public/fonts)。
+- 网站已包含 AVIF、WebP 和 WOFF2 字体子集。更新原始摄影素材时可在原工作区执行 `npm.cmd run optimize:media`。更换底图、瓶图、商标或证照后，执行 `npm.cmd run media:variants` 重建适配尺寸。新增标题时更新 [scripts/fonts.py](scripts/fonts.py) 的 `display` 字集，安装 `fonttools[woff]` 后执行 `python scripts/fonts.py`。默认使用 Windows 字体目录下的 Noto SC 可变字体。字体许可在 [public/fonts](public/fonts)。
 - [依赖设置](package.json) 对 SVGO 的两个间接依赖指定了更新版本，后续升级 SVGO 时检查能否移除 overrides，并重新跑构建、测试和 `npm.cmd audit`。

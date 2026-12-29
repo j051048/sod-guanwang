@@ -19,7 +19,7 @@
   height: 100%;
   object-fit: contain;
 }
-/* The same normalized window fits the WebP thumbnail and the full PNG.
+/* The same normalized window fits AVIF/WebP thumbnails and the full PNG.
    Older browsers still show the entire scan. */
 @supports (width: 1cqh) {
   .paper {

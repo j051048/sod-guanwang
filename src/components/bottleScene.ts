@@ -1,28 +1,39 @@
-import {
-  Group, LatheGeometry, Mesh, PerspectiveCamera, Scene, ShaderMaterial,
-  TextureLoader, Vector2, WebGLRenderer, type Texture
-} from 'three';
-
 // All surfaces share a stock turntable silhouette. Coordinates are in units of bottle radius.
 // The highlights represent fixed softboxes in camera space, so label and cap rotate independently of the rig.
-const vertexShader = `
-  varying vec3 eye, normalEye;
-  varying vec2 surface;
-  varying float y;
+const vertexShader = `#version 300 es
+  layout(location=0) in vec3 position;
+  layout(location=1) in vec3 normal;
+  layout(location=2) in vec2 uv;
+  uniform vec2 spin;
+  uniform vec2 focal;
+  out vec3 eye, normalEye;
+  out vec2 surface;
+  out float y;
+  const vec2 camera=vec2(3.4,40.);
+  const float distanceToTarget=length(camera);
+  vec3 viewAxis(vec3 p){
+    float x=dot(spin,p.xz);
+    float z=spin.x*p.z-spin.y*p.x;
+    vec2 tilt=camera/distanceToTarget;
+    return vec3(x,tilt.y*p.y-tilt.x*z,tilt.x*p.y+tilt.y*z);
+  }
   void main() {
-    vec4 p = modelViewMatrix * vec4(position,1.);
-    normalEye = normalMatrix * normal;
+    vec3 p=viewAxis(position-vec3(0.,3.09,0.));
+    normalEye = viewAxis(normal);
     y = position.y;
     surface = uv;
-    eye = -p.xyz;
-    gl_Position = projectionMatrix * p;
+    eye = vec3(-p.xy,distanceToTarget-p.z);
+    // Tight depth range preserves separation between the label and the glass.
+    gl_Position = vec4(p.xy*focal,-8.*p.z,eye.z);
   }
 `;
 
-const studio = `
-  varying vec3 eye, normalEye;
-  varying vec2 surface;
-  varying float y;
+const studio = `#version 300 es
+  precision highp float;
+  in vec3 eye, normalEye;
+  in vec2 surface;
+  in float y;
+  out vec4 colorOut;
   float beam(float x, float center, float radius) {
     float d = (x-center)/radius;
     return exp(-d*d);
@@ -75,7 +86,7 @@ const glass = studio + `
     c = mix(c,vec3(1.,.976,.917),clamp(light,0.,1.));
     c += vec3(.33,.167,.036)*beam(front,.266,.091)*beam(y,4.42,.3);
     c += vec3(.14,.095,.052)*beam(y,.053,.013);
-    gl_FragColor=vec4(c+.005*grain(),1.);
+    colorOut=vec4(c+.005*grain(),1.);
   }
 `;
 
@@ -93,7 +104,7 @@ const cap = studio + `
     face-=.13*beam(y,5.343,.025)+.052*beam(y,5.37,.022);
     face+=.028*grain();
     vec3 color=vec3(face+.038,face+.021,face+.011);
-    gl_FragColor=vec4(color,1.);
+    colorOut=vec4(color,1.);
   }
 `;
 
@@ -102,7 +113,7 @@ const paper = studio + `
   void main() {
     vec3 n=normalize(normalEye);
     float x=n.x;
-    vec3 artwork=texture2D(foil,surface).rgb;
+    vec3 artwork=texture(foil,surface).rgb;
     float title=artwork.r;
     float front=clamp(dot(normalize(eye),n),0.,1.);
     float s=grain();
@@ -120,98 +131,171 @@ const paper = studio + `
     if(surface.y>.69){
       float coverage=smoothstep(.03,.65,artwork.g);
       vec3 ink=artwork/max(.14,artwork.g)*.72*(.92+.09*front+.08*shimmer);
-      gl_FragColor=vec4(mix(c,ink,coverage),1.);
+      colorOut=vec4(mix(c,ink,coverage),1.);
     }else{
-      gl_FragColor=vec4(mix(c,gild,min(1.,title*1.24)),1.);
+      colorOut=vec4(mix(c,gild,min(1.,title*1.24)),1.);
     }
   }
 `;
 
 type Profile = [radius:number, height:number][];
+const glassProfile:Profile = [
+  [0,.014],[.77,.014],[.857,.016],[.91,.026],[.951,.049],[.979,.085],[.995,.147],[1,.22],
+  [1,4.067],[.994,4.155],[.978,4.236],[.945,4.324],[.892,4.416],[.83,4.495],
+  [.752,4.56],[.687,4.609],[.65,4.64],[.631,4.667],[.624,4.704],[.624,4.921],
+  [.633,4.952],[.718,4.965],[.756,4.981],[.771,5.003],[.769,5.033],[.749,5.053],
+  [.695,5.069],[.654,5.071],[.64,5.093],[.64,5.401],[0,5.401]
+];
+const lidProfile:Profile = [
+  [0,5.36],[.691,5.36],[.717,5.365],[.733,5.38],[.736,5.395],
+  [.736,5.407],[.736,5.435],[.736,6.057],[.736,6.078],[.733,6.14],
+  [.725,6.156],[.714,6.168],[.695,6.178],[.659,6.182],[0,6.182]
+];
 
-function turn(profile:Profile,segments = 96){
-  return new LatheGeometry(profile.map(([r,h])=>new Vector2(r,h)),segments,-Math.PI);
-}
-
-function crown(){
-  const teeth=56, slices=8;
-  const profile:Profile=[
-    [0,5.36],[.691,5.36],[.717,5.365],[.733,5.38],[.736,5.395],
-    [.736,5.407],[.736,5.435],[.736,6.057],[.736,6.078],[.733,6.14],
-    [.725,6.156],[.714,6.168],[.695,6.178],[.659,6.182],[0,6.182]
-  ];
-  const cap=turn(profile,teeth*slices);
-  const vertices=cap.getAttribute('position');
-  for(let i=0;i<=teeth*slices;i++){
-    const groove=[0,0,.24,1,1,1,.24,0][i%slices];
-    for(const j of [5,6,7,8]){
-      const p=i*profile.length+j;
-      const f=1-groove*((j===6||j===7)?.023:.011);
-      vertices.setXYZ(p,vertices.getX(p)*f,vertices.getY(p),vertices.getZ(p)*f);
+// A single rotation axis and three fixed materials only need a small indexed
+// surface of revolution. Upload interleaved position, normal and UV data once.
+function lathe(profile:Profile, segments:number) {
+  const rings=profile.length;
+  const points=new Float32Array((segments+1)*rings*8);
+  const indices=new Uint16Array(segments*(rings-1)*6);
+  const grooves=[0,0,.24,1,1,1,.24,0];
+  function radius(i:number,j:number){
+    const r=profile[j][0];
+    if(profile!==lidProfile || j<5 || j>8) return r;
+    const depth=(j===6 || j===7) ? .023 : .011;
+    return r*(1-grooves[(i+8)%8]*depth);
+  }
+  const step=2*Math.PI/segments, chord=2*Math.sin(step);
+  let cursor=0;
+  for(let i=0;i<=segments;i++){
+    const a=i*step-Math.PI, sin=Math.sin(a), cos=Math.cos(a);
+    for(let j=0;j<rings;j++){
+      const before=Math.max(0,j-1), after=Math.min(j+1,rings-1);
+      const r=radius(i,j), h=profile[j][1];
+      const dy=profile[after][1]-profile[before][1];
+      const dr=radius(i,after)-radius(i,before);
+      // Tangential slope along the moulded cap ridges.
+      const slope=profile===lidProfile && r ? (radius(i+1,j)-radius(i-1,j))/(r*chord) : 0;
+      const length=Math.sqrt(dy*dy*(1+slope*slope)+dr*dr)||1;
+      const k=i*rings+j, v=k*8;
+      points[v]=r*sin;points[v+1]=h;points[v+2]=r*cos;
+      points[v+3]=dy*(sin-slope*cos)/length;
+      points[v+4]=-dr/length;
+      points[v+5]=dy*(cos+slope*sin)/length;
+      points[v+6]=i/segments;points[v+7]=j/(rings-1);
+      if(j===rings-1 || i===segments) continue;
+      indices[cursor++]=k;indices[cursor++]=k+rings;indices[cursor++]=k+1;
+      indices[cursor++]=k+1;indices[cursor++]=k+rings;indices[cursor++]=k+rings+1;
     }
   }
-  cap.computeVertexNormals();
-  return cap;
+  return {points,indices};
 }
 
-function model(foil:Texture){
-  const group=new Group();
-  group.position.y=-3.09;
-  function part(shape:LatheGeometry,fragmentShader:string) {
-    const material=new ShaderMaterial({
-      vertexShader,fragmentShader,uniforms:fragmentShader===paper?{foil:{value:foil}}:{}
-    });
-    group.add(new Mesh(shape,material));
-  }
-  part(turn([
-    [0,.014],[.77,.014],[.857,.016],[.91,.026],[.951,.049],[.979,.085],[.995,.147],[1,.22],
-    [1,4.067],[.994,4.155],[.978,4.236],[.945,4.324],[.892,4.416],[.83,4.495],
-    [.752,4.56],[.687,4.609],[.65,4.64],[.631,4.667],[.624,4.704],[.624,4.921],
-    [.633,4.952],[.718,4.965],[.756,4.981],[.771,5.003],[.769,5.033],[.749,5.053],
-    [.695,5.069],[.654,5.071],[.64,5.093],[.64,5.401],[0,5.401]
-  ],132),glass);
-  part(turn([[1.006,.506],[1.006,3.91]],132),paper);
-  part(turn([[0,5.073],[.684,5.073],[.713,5.079],[.73,5.091],
-    [.735,5.12],[.735,5.319],[.727,5.337],[.702,5.34],[0,5.34]]),cap);
-  part(crown(),cap);
-  return group;
-}
+export async function bottleScene(canvas:HTMLCanvasElement,gl:WebGL2RenderingContext){
+  const image=new Image();
+  image.decoding='async';
+  image.fetchPriority='low';
+  image.src='/study/foil.webp?v=sgm2';
+  await image.decode();
+  if(gl.isContextLost()) throw new Error('WebGL context unavailable');
 
-// No permanent animation frame, shadow map or environment map is needed.
-export async function bottleScene(canvas:HTMLCanvasElement,context:WebGL2RenderingContext){
-  const texture=await new TextureLoader().loadAsync('/study/foil.webp?v=sgm');
-  const renderer=new WebGLRenderer({canvas,context,antialias:true,alpha:true});
-  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const scene=new Scene();
-  const camera=new PerspectiveCamera(9,1,1,90);
-  const bottle=model(texture);
-  scene.add(bottle);
-  camera.position.set(0,3.4,40);
-  camera.lookAt(0,0,0);
-  function size() {
-    const {clientWidth:w,clientHeight:h}=canvas;
-    if(!h || !w) return;
-    const dpr=Math.min(2.5,Math.max(1.5,window.devicePixelRatio),1550/Math.max(1,h));
-    const height=6.57;
-    camera.aspect=w/h;
-    camera.fov=2*Math.atan(height/(camera.position.length()*2))*180/Math.PI;
-    camera.updateProjectionMatrix();
-    renderer.setSize(Math.max(1,w*dpr), Math.max(1,h*dpr),false);
+  const cleanup:Array<()=>void>=[];
+  const dispose=()=>{ for(const release of cleanup) release(); cleanup.length=0; };
+  function shader(type:number,source:string){
+    const shader=gl.createShader(type)!;
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    return shader;
   }
-  size();
-  return {
-    size,
-    paint(angle:number){
-      bottle.rotation.y=angle;
-      renderer.render(scene,camera);
-    },
-    dispose(){
-      bottle.children.forEach(child=>{
-        const mesh=child as Mesh<LatheGeometry,ShaderMaterial>;
-        mesh.geometry.dispose();mesh.material.dispose();
-      });
-      texture.dispose();
-      renderer.dispose();
+  const vertex=shader(gl.VERTEX_SHADER,vertexShader);
+  function link(source:string){
+    const fragment=shader(gl.FRAGMENT_SHADER,source);
+    const program=gl.createProgram()!;
+    cleanup.push(()=>gl.deleteProgram(program));
+    gl.attachShader(program,vertex);
+    gl.attachShader(program,fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(fragment);
+    return program;
+  }
+  function upload(program:WebGLProgram,profile:Profile,segments:number){
+    const {points,indices}=lathe(profile,segments);
+    const array=gl.createVertexArray();
+    const vbo=gl.createBuffer(), ibo=gl.createBuffer();
+    cleanup.push(()=>{gl.deleteVertexArray(array);gl.deleteBuffer(vbo);gl.deleteBuffer(ibo)});
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+    gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+    for(let index=0;index<3;index++){
+      gl.enableVertexAttribArray(index);
+      gl.vertexAttribPointer(index,index===2?2:3,gl.FLOAT,false,32,index*12);
     }
-  };
+    const spin=gl.getUniformLocation(program,'spin');
+    return (c:number,s:number)=>{
+      gl.useProgram(program);
+      gl.uniform2f(spin,c,s);
+      gl.bindVertexArray(array);
+      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+    };
+  }
+
+  try {
+    const label=link(paper), lid=link(cap), amber=link(glass);
+    gl.deleteShader(vertex);
+    const texture=gl.createTexture();
+    cleanup.push(()=>gl.deleteTexture(texture));
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    const anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
+    if(anisotropy){
+      const max=gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+      gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,max));
+    }
+    gl.enable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+    const programs=[label,lid,amber];
+    for(const program of programs){
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)||'Shader unavailable');
+    }
+    // Opaque paper first so the depth test rejects the hidden glass pixels.
+    const draws=[
+      upload(label,[[1.006,.506],[1.006,3.91]],132),
+      upload(lid,[[0,5.073],[.684,5.073],[.713,5.079],[.73,5.091],
+        [.735,5.12],[.735,5.319],[.727,5.337],[.702,5.34],[0,5.34]],96),
+      upload(lid,lidProfile,56*8),
+      upload(amber,glassProfile,132)
+    ];
+    const focal=2*Math.hypot(3.4,40)/6.57;
+    function size(){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w || !h) return;
+      const dpr=Math.min(2.5,Math.max(1.5,window.devicePixelRatio),1550/Math.max(w,h));
+      const width=Math.round(w*dpr), height=Math.round(h*dpr);
+      if(canvas.width!==width) canvas.width=width;
+      if(canvas.height!==height) canvas.height=height;
+      gl.viewport(0,0,width,height);
+      for(const program of programs){
+        gl.useProgram(program);
+        gl.uniform2f(gl.getUniformLocation(program,'focal'),focal*h/w,focal);
+      }
+    }
+    size();
+    return {
+      size,
+      paint(angle:number){
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const c=Math.cos(angle), s=Math.sin(angle);
+        for(const draw of draws) draw(c,s);
+      },
+      dispose,
+    };
+  } catch(error) {
+    dispose();
+    throw error;
+  }
 }

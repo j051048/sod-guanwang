@@ -27,14 +27,16 @@ export class InputError extends Error {
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 const email = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const mobile = /^(?:\+?86)?1[3-9]\d{9}$/;
+const controls = /[\x00-\x1f\x7f]/;
+const controlsExceptNewline = /[\x00-\x09\x0b-\x1f\x7f]/;
 
 function clean(value: unknown, max: number, multiline = false) {
   if (value === undefined) return '';
   if (typeof value !== 'string' || value.length > max) {
     throw new InputError('填写内容过长或格式不正确，请检查后再试。');
   }
-  const s = value.replace(/\r\n?/g, '\n');
-  if ([...s].some(ch => (ch.charCodeAt(0) < 32 && !(multiline && ch === '\n')) || ch === '\u007f')) {
+  const s = value.includes('\r') ? value.replace(/\r\n?/g, '\n') : value;
+  if ((multiline ? controlsExceptNewline : controls).test(s)) {
     throw new InputError('填写内容含特殊控制字符，请检查后再试。');
   }
   return s.trim();

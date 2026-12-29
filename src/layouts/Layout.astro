@@ -20,7 +20,7 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     <meta name="theme-color" content="#f8f5ef" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.png?v=sgm" sizes="128x128" type="image/png" />
+    <link rel="icon" href="/media/icon.png" sizes="64x64" type="image/png" />
     {url && <link rel="canonical" href={url.href} />}
     <meta property="og:site_name" content={brand} />
     <meta property="og:type" content="website" />
@@ -28,7 +28,11 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
     <meta property="og:description" content={description} />
     <meta property="og:image" content={Astro.site ? new URL(image, Astro.site).href : image} />
     {url && <meta property="og:url" content={url.href} />}
-    <link rel="preload" href="/fonts/shengxin-serif.woff" as="font" type="font/woff" crossorigin />
+    {home && <>
+      <link rel="preload" as="image" href="/media/forest-bottle.avif" type="image/avif" media="(aspect-ratio > 9/10)" fetchpriority="high" />
+      <link rel="preload" as="image" imagesrcset="/media/forest-bottle-portrait-sm.avif 650w, /media/forest-bottle-portrait.avif 887w" imagesizes="100vw" type="image/avif" media="(max-aspect-ratio: 9/10)" fetchpriority="high" />
+    </>}
+    <link rel="preload" href="/fonts/shengxin-serif.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
     <script type="application/ld+json" set:html={JSON.stringify({
       '@context':'https://schema.org', '@type':'Organization', name:brand, alternateName:'圣心生物',
@@ -96,8 +100,14 @@ const isActive = (s: string) => Astro.url.pathname.replace(/\/$/, '') === s ? 'p
       const header = document.querySelector<HTMLElement>('.site-header')!;
       const menu = document.querySelector<HTMLDialogElement>('#site-menu')!;
       const trigger = header.querySelector<HTMLButtonElement>('.menu-btn')!;
-      const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 22);
-      onScroll();
+      let last=false;
+      const onScroll = () => {
+        const raised=window.scrollY>22;
+        if(last===raised)return;
+        header.classList.toggle('scrolled', raised);
+        last=raised;
+      };
+      window.addEventListener('pageshow',onScroll);
       window.addEventListener('scroll', onScroll, {passive:true});
       trigger.addEventListener('click', () => menu.showModal());
       menu.addEventListener('click', e => {

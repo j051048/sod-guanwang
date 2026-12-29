@@ -6,6 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY astro.config.mjs tsconfig.json ./
 COPY src ./src
 COPY public ./public
+COPY scripts/prepare-static.mjs ./scripts/prepare-static.mjs
 ARG PUBLIC_SITE_URL
 ARG PUBLIC_BUSINESS_PHONE
 ARG PUBLIC_SUPPORT_PHONE
@@ -20,8 +21,9 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321 ASTRO_TELEMETRY_DISABLED=1
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY server.mjs ./server.mjs
 COPY licenses ./licenses
 USER node
 EXPOSE 4321
 HEALTHCHECK --start-period=15s --interval=30s --timeout=5s --retries=3 CMD curl -fsS "http://127.0.0.1:${PORT}/healthz" || exit 1
-CMD ["node", "dist/server/entry.mjs"]
+CMD ["node", "server.mjs"]

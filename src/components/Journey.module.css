@@ -10,7 +10,7 @@
 .atlasHeader h2,.caption h2{font-size:clamp(40px,4.3vw,80px);font-weight:550}
 .atlasHeader p,.caption p{font-size:clamp(17px,1.38vw,23px);line-height:1.85;margin:20px 0 0;color:var(--muted)}
 .arrows{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px)}
-.arrows span{font-size:18px;margin-right:12px;font-variant-numeric:tabular-nums}
+.arrows>span{font-size:18px;margin-right:12px;font-variant-numeric:tabular-nums}
 .arrows b{font-weight:400;margin:0 14px;opacity:.55}
 .arrows button{border:1px solid #ad9b91;width:clamp(48px,4vw,66px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;transition:background .2s,color .2s}
 .arrows button[aria-disabled=true]{opacity:.43;cursor:default}
@@ -39,7 +39,7 @@
 .fruit[aria-pressed=true] .fruitShot::before{opacity:1}
 .fruit:is([aria-pressed=true],:hover) .fruitName{opacity:1}
 .fruit[aria-pressed=true] .fruitName{font-weight:650}
-.orchardBottom p span{display:block;animation:noteIn .36s var(--ease)}
+.orchardBottom p span:not([hidden]){display:block;animation:noteIn .36s var(--ease)}
 @keyframes noteIn{from{opacity:0;transform:translateY(6px)}}
 .orchardBottom{margin-top:18px;padding-top:24px;border-top:1px solid #31183f30}
 .orchardBottom p{color:var(--muted);font-size:17px}
@@ -56,6 +56,8 @@
 .tunnel::after{content:'';background:linear-gradient(180deg,rgba(23,15,29,.07),rgba(23,15,29,.04) 28%,rgba(23,15,29,.64) 55%,rgba(23,15,29,.93))}
 .cellarBody{padding-block:clamp(220px,46svh,720px) clamp(55px,7.5svh,102px)}
 .caption{align-items:flex-end;text-shadow:0 2px 16px #110a1c66}
+.caption [data-description]:not([hidden]){animation:stageIn .22s ease-out}
+@keyframes stageIn{from{opacity:.6;transform:translateY(8px)}}
 .caption p{color:var(--paper)}
 .caption .next{margin-bottom:1px}
 .steps{display:flex;justify-content:space-between;position:relative;margin-top:clamp(48px,8svh,112px);--sides:2.7em;--gold-light:#edc789}

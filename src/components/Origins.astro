@@ -1,0 +1,69 @@
+---
+import s from './Origins.module.css';
+
+interface Props { fruit: {name:string; image:string} }
+const {fruit}=Astro.props;
+const chapters=['山果','陶坛','原液'];
+---
+<section class={s.origin} id="origins" aria-label="从山果到原液">
+  <div class={s.panel} data-panel>
+    <div class={'wrap '+s.layout}>
+      <div class={s.art}>
+        <svg viewBox="0 0 520 520" fill="none" aria-hidden="true" class={s.orbit}>
+          <g stroke="currentColor">
+            <circle cx="260" cy="260" r="249" stroke-opacity=".42"/>
+            <circle cx="260" cy="260" r="249" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 260 260)" data-rim/>
+            <circle cx="260" cy="260" r="237" pathLength="160" stroke-dasharray=".15 .85" stroke-width="5" opacity=".62"/>
+            <circle cx="260" cy="260" r="219" opacity=".6"/>
+            {[0,90,180,270].map(n=><path transform={'rotate('+n+' 260 260)'} fill="currentColor" d="M260 2l5 9-5 9-5-9Z"/>)}
+          </g>
+        </svg>
+        <div class={s.mask} aria-hidden="true">
+          <template data-layer="crop">
+            <picture>
+              <source data-fruit-source type="image/avif" srcset={'/media/'+fruit.image+'.avif'}/>
+              <img data-crop alt="" src={'/images/'+fruit.image+'.webp'} decoding="async"/>
+            </picture>
+          </template>
+          <noscript><img alt="" src={'/images/'+fruit.image+'.webp'} loading="lazy"/></noscript>
+          <template data-layer="jar">
+            <picture>
+              <source type="image/avif" srcset="/media/amber-jar.avif"/>
+              <img data-vessel alt="" src="/images/amber-jar.webp" decoding="async"/>
+            </picture>
+          </template>
+          <div data-lip class={s.lip}><i/></div>
+        </div>
+        <template data-layer="bottle">
+          <picture>
+            <source type="image/avif" media="(max-width:780px)" srcset="/media/bottle-sm.avif"/>
+            <source type="image/avif" srcset="/media/bottle.avif"/>
+            <img data-bottle alt="" class={s.bottle} src="/study/bottle.webp?v=sgm" width="720" height="1440" decoding="async"/>
+          </picture>
+        </template>
+        <small>
+          <span data-legend>果实图鉴 · <span data-name>{fruit.name}</span></span>
+          <span data-legend hidden>坛口意象 · 创意示意</span>
+          <span data-legend hidden>包装示意，以实物为准</span>
+        </small>
+      </div>
+      <div class={s.text}>
+        <div class={s.kicker}>从山果到原液 <span lang="en">FROM FRUIT TO BOTTLE</span></div>
+        <div class={s.selectors} role="group" aria-label="选择原液故事章节">
+          {chapters.map((name,i)=><button type="button" aria-pressed={i===0?'true':'false'}><i>0{i+1}</i>{name}</button>)}
+        </div>
+        <div class={s.copy} data-story>
+          <h2>从<span data-name>{fruit.name}</span>开始</h2>
+          <p><span data-name>{fruit.name}</span>与其他果蔬一起，经过挑选、清洗和预处理，进入初次发酵。</p>
+        </div>
+        <div class={s.copy} data-story hidden>
+          <h2>陶坛里的时间</h2><p>果蔬初次发酵后转入陶坛。封坛窖藏，等待风味慢慢形成。</p>
+        </div>
+        <div class={s.copy} data-story hidden>
+          <h2>圣果酶原液</h2><p>从坛中到瓶中，原液还要经过过滤、调配与均质，再灌装和检验。</p>
+        </div>
+        <a href="/product" class="text-link">转动瓶身，认识原液</a>
+      </div>
+    </div>
+  </div>
+</section>

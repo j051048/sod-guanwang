@@ -1,9 +1,9 @@
-@font-face{font-family:SXSerif;src:url('/fonts/shengxin-serif.woff') format('woff');font-style:normal;font-weight:400 800;font-display:swap}
-@font-face{font-family:SXSans;src:url('/fonts/shengxin-sans.woff') format('woff');font-weight:350 800;font-display:swap}
+@font-face{font-family:SXSerif;src:url('/fonts/shengxin-serif.woff2') format('woff2');font-style:normal;font-weight:400 800;font-display:swap}
+@font-face{font-family:SXSans;src:url('/fonts/shengxin-sans.woff2') format('woff2');font-weight:350 800;font-display:swap}
 :root{
   --plum:#31183f; --paper:#f8f5ef; --ink:#261f2b; --muted:#605966; --gold:#b48a55;
   --serif:"SXSerif","Noto Serif SC","Songti SC","STSong","SimSun",serif;
-  --sans:"SXSans","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","SXSans",sans-serif;
   --gutter:clamp(24px,5.28vw,108px); --header:clamp(80px,6.35vw,106px);
   --roman:Georgia,"Times New Roman",var(--serif);
   --line:#d9d1c8; --ease:cubic-bezier(.22,1,.36,1);
@@ -39,7 +39,7 @@ button:disabled{cursor:default}
 .site-header.overlay{position:fixed;inset:0 0 auto;background:transparent}
 .site-header.overlay:not(.scrolled){color:#fffbef}
 .site-header.overlay:not(.scrolled)::after{position:absolute;bottom:0;inset-inline:var(--gutter);content:'';height:1px;background:linear-gradient(90deg,#f8f5ef44,#f8f5ef27)}
-.site-header.scrolled{background:rgba(248,245,239,.97);box-shadow:0 1px #31183f1a;backdrop-filter:blur(14px)}
+.site-header.scrolled{background:var(--paper);box-shadow:0 1px #31183f1a}
 .head-inner,.menu-head{height:var(--header);display:flex;align-items:center;width:100%;max-width:2020px;padding:0 var(--gutter);margin:auto}
 .brand{display:inline-flex;align-items:center;flex:none;width:var(--header)}
 .brand img{display:block;width:100%;height:auto}
