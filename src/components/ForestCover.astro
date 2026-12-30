@@ -48,6 +48,13 @@ const scenes = [
   <div class="controls">
     <div class="pager" role="group" aria-label="切换首页场景">
       <button aria-label="上一个场景" data-direction="-1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M25 9H2m8-8L2 9l8 8"/></svg></button>
+      <div class="stills">
+        {['山野','刺梨','窖藏'].map((name, i) => (
+          <button data-scene={i} type="button" aria-pressed={i===0} aria-label={'切换至'+name} style={'--slot:'+i}>
+            <i aria-hidden="true"></i><span aria-hidden="true">{name}</span>
+          </button>
+        ))}
+      </div>
       <button aria-label="下一个场景" data-direction="1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 9h23m-8-8 8 8-8 8"/></svg></button>
       <div class="counter" aria-hidden="true"><span>01</span><i></i>03</div>
     </div>
@@ -107,6 +114,8 @@ const scenes = [
   .cover{--page:0;--inset:max(8vw,calc((100vw - 1630px)/2));position:relative;isolation:isolate;display:flex;align-items:center;height:100svh;min-height:650px;background:#081c20;color:#fff9ea;overflow:hidden;touch-action:pan-y pinch-zoom}
   .landscape,.scene,.landscape::after,.light{position:absolute;inset:0;pointer-events:none}
   .landscape{z-index:-1;background:#0c2323}
+  :global([data-theme=night]) .landscape::before{content:'';position:absolute;inset:0;z-index:3;background:linear-gradient(115deg,#16122ed1,transparent 72%),linear-gradient(0deg,#140e24a1,transparent 36%,#11102344);pointer-events:none}
+  :global([data-theme=night]) .explore{background:#f5d699}
   .scene{visibility:hidden}
   .front{visibility:visible}
   .scene img{width:100%;height:100%;object-fit:cover;object-position:67% center;user-select:none}
@@ -135,7 +144,7 @@ const scenes = [
   .controls,.pager,.counter,.down{display:flex;align-items:center}
   .controls{position:absolute;bottom:clamp(24px,5.1svh,68px);inset-inline:var(--inset);justify-content:space-between}
   .pager{gap:12px}
-  .pager button,.inspect{
+  .pager [data-direction],.inspect{
     display:grid;place-items:center;flex:none;border-radius:50%;width:clamp(48px,3.62vw,64px);aspect-ratio:1;
     background:linear-gradient(145deg,#fffce621,#fff9d305 45%,#1411080c),#07151135;
     color:var(--paper);border:1px solid #ffedbb76;backdrop-filter:blur(8px) saturate(1.22);
@@ -148,7 +157,7 @@ const scenes = [
   .inspect[aria-pressed=true] .plus{display:none}
   .pager button:active,.inspect:active{scale:.91}
   @media(hover:hover){
-    .pager button:hover,.inspect:hover{background-color:#fff3d6;color:#24182a;box-shadow:inset 0 0 0 1px #fffaf1,0 0 22px #ebbd732f}
+    .pager [data-direction]:hover,.inspect:hover{background-color:#fff3d6;color:#24182a;box-shadow:inset 0 0 0 1px #fffaf1,0 0 22px #ebbd732f}
     .cover{cursor:grab}
     .cover[data-sliding]{cursor:grabbing}
     .cover[data-magnified]{cursor:zoom-in}
@@ -220,7 +229,7 @@ const scenes = [
     .loupe{width:clamp(140px,43vw,284px)}
     .down{position:static;translate:none;font-size:13px;gap:9px}
     .pager{gap:8px}
-    .pager button{width:44px}
+    .pager [data-direction]{width:44px}
     .counter{gap:.6em;margin-left:.45em}
     .counter i{width:44px}
     .controls{bottom:max(14px,3svh,env(safe-area-inset-bottom))}
@@ -249,7 +258,7 @@ const scenes = [
     .counter i{width:clamp(32px,9vw,50px)}
     .down{order:1;justify-content:center;gap:6px;letter-spacing:.05em;min-width:44px}
     .inspect{margin-left:auto}
-    .pager button:active,.inspect:active,.explore:active{transition-duration:65ms;background-color:#f3d69d;color:var(--plum)}
+    .pager [data-direction]:active,.inspect:active,.explore:active{transition-duration:65ms;background-color:#f3d69d;color:#31183f}
   }
   @media(max-width:376px) and (max-aspect-ratio:9/10){
     .down span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -277,7 +286,7 @@ const scenes = [
     .description,.explore{font-size:13px}.description{max-width:100%;line-height:1.5;text-wrap:balance}
     .description span{display:block}
     .explore{min-height:44px;margin-top:3svh;padding:.65em 1.25em;gap:1em}.place{font-size:11px}.legend{font-size:10px;gap:6px}
-    .controls{bottom:max(6px,2svh,env(safe-area-inset-bottom))}.pager button{width:44px}
+    .controls{bottom:max(6px,2svh,env(safe-area-inset-bottom))}.pager [data-direction]{width:44px}
     .counter{margin-left:2px;gap:6px;font-size:12px}.counter i{width:40px}
     .down{font-size:12px;gap:6px;letter-spacing:.05em}
     .loupe{width:min(38svh,200px)}
@@ -300,6 +309,50 @@ const scenes = [
     .scene-copy .mask+.mask span{animation-delay:.045s}
     .scene-copy p,.scene-copy .explore{animation-duration:.36s;animation-delay:0s}
     .cover[data-sliding] .light i{animation-play-state:paused}
+  }
+  .stills{position:relative;display:flex;--size:clamp(48px,4.4vw,72px);--rim:3px;touch-action:pan-y pinch-zoom;user-select:none}
+  .stills button{display:grid;place-items:center;position:relative;width:var(--size);height:var(--size);border-radius:50%;transition:scale .3s var(--ease)}
+  .stills button i{
+    width:76%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px #fff1c473;
+    background:#253427 url('/media/scenes.webp') calc(var(--slot)*50%) 50% / 300% 100% no-repeat;
+    opacity:.69;transition:opacity .3s,scale .46s var(--ease)
+  }
+  .stills button[aria-pressed=true] i{opacity:1}
+  .stills::after{
+    content:'';position:absolute;inset:var(--rim) auto var(--rim) var(--rim);aspect-ratio:1;border-radius:50%;
+    border:1px solid #f9d397;box-shadow:0 0 14px #f2ca8038;pointer-events:none;
+    transform:translateX(calc(var(--size) * var(--cursor,var(--page))));transition:transform .48s var(--ease)
+  }
+  .stills[data-scrub]::after,.cover[data-sliding] .stills::after{transition:none}
+  .stills[data-scrub] button{cursor:grabbing}
+  .stills span{position:absolute;bottom:105%;color:#ffdfa4;font-size:13px;text-shadow:0 1px 4px #111;letter-spacing:.12em;opacity:0;transform:translateY(4px);transition:opacity .22s,transform .32s var(--ease);pointer-events:none}
+  @media(hover:hover) and (min-width:961px){
+    .stills button:is(:hover,:focus-visible) i{opacity:1;scale:1.08}
+    .stills button:is(:hover,:focus-visible) span{opacity:1;transform:none}
+  }
+  @media(min-aspect-ratio:9/10) and (min-width:961px){
+    .counter{gap:.65em;margin-left:.5em}
+    .counter i{width:clamp(36px,4vw,82px)}
+  }
+  @media(max-width:1100px){
+    .counter{display:none}
+  }
+  @media(max-aspect-ratio:9/10) and (max-width:680px){
+    .controls{gap:clamp(2px,1vw,7px)}
+    .pager{gap:clamp(0px,calc(10vw - 36px),8px)}
+    .stills{--size:clamp(31px,calc(25vw - 49px),50px);--rim:2px}
+    .stills button{height:max(var(--size),44px)}
+    .stills::after{bottom:auto;width:calc(var(--size) - 2 * var(--rim));top:calc(50% - var(--size) / 2 + var(--rim))}
+    .down span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  }
+  @media(max-width:780px) and (min-aspect-ratio:9/10){
+    .stills{--size:44px}
+    .pager{gap:4px}
+    .down span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  }
+  @media(max-width:560px) and (min-aspect-ratio:9/10){
+    .stills{display:none}
+    .caption{display:none}
   }
   @media(scripting:none){.pager{display:none}.controls{justify-content:flex-end}}
 </style>

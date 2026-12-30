@@ -1,3 +1,18 @@
+export function wireKeys(buttons: HTMLButtonElement[], choose: (i:number)=>void) {
+  buttons.forEach((button,i)=>{
+    button.addEventListener('click',()=>choose(i));
+    button.addEventListener('keydown',event=>{
+      const last=buttons.length-1;
+      const next=({ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last} as Record<string,number>)[event.key];
+      if(next===undefined) return;
+      event.preventDefault();
+      const index=Math.min(last,Math.max(0,next));
+      choose(index);
+      buttons[index].focus({preventScroll:true});
+    });
+  });
+}
+
 export function smooth(x:number) {
   const t=Math.min(1,Math.max(0,x));
   return t*t*(3-2*t);

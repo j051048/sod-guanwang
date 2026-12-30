@@ -1,4 +1,4 @@
-<figure class="bottle-study" data-bottle-study>
+<figure class="bottle-study" data-bottle-study data-foil="/study/foil.webp" data-small-foil="/media/foil-sm.webp">
   <div class="dial" aria-hidden="true">
     <div class="track">
       <svg viewBox="0 0 460 460" fill="none" stroke="currentColor">
@@ -7,7 +7,7 @@
       </svg>
       <svg class="ticks" viewBox="0 0 460 460" fill="none" stroke="currentColor">
         <circle cx="230" cy="230" r="222" pathLength="144" stroke-dasharray=".12 .88" stroke-width="5"/>
-        <circle cx="230" cy="230" r="221" pathLength="360" stroke-dasharray=".42 44.58" stroke-width="14" stroke="#80451d"/>
+        <circle cx="230" cy="230" r="221" pathLength="360" stroke-dasharray=".42 44.58" stroke-width="14" stroke="var(--brass)"/>
       </svg>
     </div>
     <span data-angle hidden>000°</span>
@@ -18,31 +18,40 @@
       <source type="image/avif" srcset="/media/bottle.avif" />
       <img alt="圣果酶原液包装示意，绿色圣果酶商标与金色山纹紫标" src="/study/bottle.webp?v=sgm" width="720" height="1440" fetchpriority="high" decoding="async"/>
     </picture>
-    <canvas hidden aria-label="旋转圣果酶原液瓶身" aria-description="左右拖动，或使用方向键每次旋转 45 度，按 Home 或 0 回到正面" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="正面" tabindex="0"></canvas>
+    <canvas hidden aria-label="旋转圣果酶原液瓶身" aria-description="拖动瓶身或下方刻度。方向键每次旋转 45 度，按住 Shift 每次微调 1 度，按 Home 或 0 回到正面" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="正面" tabindex="0"></canvas>
   </div>
   <figcaption>
-    <div class="rotation" hidden>
-      <button type="button" data-rotate="-1" aria-label="向左旋转瓶身">
-        <svg viewBox="0 0 26 16" width="24" height="16" aria-hidden="true"><path d="M24 8H2m6-6L2 8l6 6"/></svg>
+    <div class="rotation" role="group" aria-label="瓶身视角" hidden>
+      <button class="view" type="button" data-view="0" aria-label="回到瓶身正面" aria-pressed="true">正面</button>
+      <button type="button" data-rotate="-45" aria-label="向左旋转瓶身">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m13 4-6 6 6 6"/></svg>
       </button>
-      <span>拖动旋转</span>
-      <button type="button" data-rotate="0" aria-label="回到瓶身正面" hidden>回到正面</button>
-      <button type="button" data-rotate="1" aria-label="向右旋转瓶身">
-        <svg viewBox="0 0 26 16" width="24" height="16" aria-hidden="true"><path d="M2 8h22m-6-6 6 6-6 6"/></svg>
+      <div class="ruler" aria-hidden="true"><i></i></div>
+      <button type="button" data-rotate="45" aria-label="向右旋转瓶身">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
       </button>
+      <button class="view" type="button" data-view="180" aria-label="查看瓶身山纹" aria-pressed="false">山纹</button>
     </div>
-    <span>包装示意，以实物为准</span>
+    <span><span class="hint">拖动旋转</span>包装示意，以实物为准</span>
   </figcaption>
 </figure>
 
 <style>
-  .bottle-study { position:absolute;inset:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;isolation:isolate; }
-  .dial { position:absolute;top:45%;left:50%;translate:-50% -50%;width:min(40vw,69svh,720px);aspect-ratio:1;pointer-events:none;color:#aa723f;animation:bloom .92s var(--ease) backwards; }
+  .bottle-study {
+    --brass:#79502c;--caption:78px;--caption-gap:clamp(8px,1.6svh,20px);
+    position:absolute;inset:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;
+    justify-items:center;align-items:center;isolation:isolate;container-type:size;
+  }
+  .dial {
+    position:absolute;top:calc((100% - var(--caption-gap) - var(--caption))/2);left:50%;
+    translate:-50% -50%;width:min(94cqw,calc(100cqh - var(--caption) - var(--caption-gap) - 12px),720px);
+    aspect-ratio:1;pointer-events:none;color:#aa723f;animation:bloom .92s var(--ease) backwards;
+  }
   @keyframes bloom { from{scale:.83;opacity:0} }
   .track,.track svg { position:absolute;inset:0;width:100%;height:100%; }
   .track { opacity:.65; }
   .dial:has([data-angle]:not([hidden])) .track { mask-image:radial-gradient(ellipse 12% 5% at 95% 50%, transparent 80%, black 100%); }
-  [data-angle] { position:absolute;top:50%;left:95%;translate:-50% -50%;color:#79502c;font:400 clamp(18px,1.7vw,28px)/1 var(--roman);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.04em; }
+  [data-angle] { position:absolute;top:50%;left:95%;translate:-50% -50%;color:var(--brass);font:400 clamp(18px,1.7vw,28px)/1 var(--roman);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.04em; }
   .bottle-art { position:relative;height:100%;aspect-ratio:1/2;max-width:100%; }
   .bottle-art:before,.bottle-art:after { content:'';position:absolute;z-index:-1;bottom:-.4%;height:4.7%;left:11%;width:78%;background:radial-gradient(ellipse closest-side,#29111fd1,#47263564 56%,transparent 100%); }
   .bottle-art:before { left:-42%;width:132%;height:6.4%;bottom:-.4%;background:radial-gradient(ellipse closest-side,#4929355c,#65483619 75%,transparent);transform:rotate(3deg); }
@@ -51,36 +60,86 @@
   .bottle-art canvas:active { cursor:grabbing; }
   .bottle-art canvas:focus-visible { outline:1px dashed currentColor;outline-offset:3px; }
   .bottle-study [hidden] { display:none!important; }
-  .bottle-study figcaption { display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.3vw,25px);margin-top:clamp(8px,1.8vh,20px);min-height:44px;white-space:nowrap;font:450 clamp(12px,.95vw,15px)/1.45 var(--sans);letter-spacing:.035em; }
-  .bottle-study figcaption > span { opacity:.79; }
-  .rotation { display:flex;align-items:center;gap:2px; }
-  .rotation:after { content:'';display:block;width:1px;height:14px;margin-left:clamp(0px,.48vw,8px);background:currentColor;opacity:.4; }
-  .rotation button { font:inherit;letter-spacing:inherit;min-width:42px;min-height:44px;display:grid;place-items:center;touch-action:manipulation; }
+  .bottle-study figcaption {
+    margin-top:var(--caption-gap);height:var(--caption);width:min(100%,clamp(372px,30vw,465px));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    white-space:nowrap;font:450 clamp(12px,.88vw,14px)/1.4 var(--sans);letter-spacing:.045em;
+  }
+  .bottle-study figcaption > span { opacity:.85; }
+  .rotation[hidden] + span .hint { display:none; }
+  .hint:after { content:'◆';margin-inline:1rem;font-size:.55em;vertical-align:middle;color:var(--brass); }
+  .rotation {
+    display:grid;grid-template-columns:17% 44px 1fr 44px 17%;align-items:center;
+    padding:3px 5px;width:100%;border-radius:48px;border:1px solid #99602c47;
+    background:linear-gradient(160deg,#fffef8ed,#fdf6e7ce);
+    box-shadow:inset 0 1px 1px #fff,0 4px 22px -6px #45242b3d;
+    user-select:none;animation:arrive .42s var(--ease);
+  }
+  .rotation button {
+    position:relative;min-height:44px;display:grid;place-items:center;touch-action:manipulation;
+    border-radius:32px;font:550 clamp(13px,1vw,16px)/1 var(--sans);letter-spacing:.06em;
+    transition:color .16s,scale .25s var(--ease);outline-offset:1px;
+  }
+  .view:before {
+    content:'';position:absolute;inset:3px 0;border-radius:inherit;
+    background:linear-gradient(145deg,#57305e,#2d143b);
+    box-shadow:inset 0 1px 2px #fff4,0 2px 4px #28143126;
+    opacity:0;scale:.86;transition:opacity .18s,scale .35s var(--ease);z-index:-1;
+  }
+  .view { isolation:isolate; }
+  .view[aria-pressed="true"] { color:#ffedcc;outline-color:var(--brass); }
+  .view[aria-pressed="true"]:before { opacity:1;scale:1; }
+  .rotation button:active { scale:.91; }
   .rotation svg { fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.2;transition:transform .24s var(--ease); }
-  .rotation button[data-rotate="-1"]:hover svg { transform:translateX(-4px); }
-  .rotation button[data-rotate="1"]:hover svg { transform:translateX(4px); }
-  .rotation button[data-rotate="0"]:hover { text-decoration:underline;text-underline-offset:.3em; }
-  @media(max-width:1050px) { .dial{width:43vw} }
+  /* The drum moves under a stationary index. One 45px repeat equals a 45° key step. */
+  .ruler {
+    position:relative;height:44px;touch-action:pan-y pinch-zoom;cursor:ew-resize;
+    mask-image:linear-gradient(90deg,transparent,black 12%,black 88%,transparent);overflow:hidden;
+  }
+  .ruler i {
+    position:absolute;inset:0 -45px;pointer-events:none;
+    background:
+      repeating-linear-gradient(90deg,var(--brass) 0 1px,transparent 1px 45px) calc(50% + 22px) center/45px 21px repeat-x,
+      repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 5px) calc(50% + 2px) center/5px 10px repeat-x;
+    color:#8b603aa6;
+  }
+  .ruler:after {
+    content:'';position:absolute;top:8px;left:50%;translate:-50%;width:9px;height:28px;border-radius:9px;
+    background:linear-gradient(100deg,#815029,#f4cf8a 40%,#ae722f 85%);border:1px solid #a56b2e;
+    box-shadow:0 0 0 3px #fff9ec,0 2px 6px 3px #4a270b29,inset 0 1px #fff9;
+    transition:scale .28s var(--ease);
+  }
+  .ruler:active:after { scale:1.36 .9; }
+  @media(hover:hover) {
+    .rotation button[data-rotate="-45"]:hover svg { transform:translateX(-3px); }
+    .rotation button[data-rotate="45"]:hover svg { transform:translateX(3px); }
+    .view[aria-pressed="false"]:hover { color:var(--brass); }
+    .ruler:hover:not(:active):after { scale:1.15; }
+  }
+  :global([data-theme=night]) .bottle-study { --brass:#f1d8a9; }
+  :global([data-theme=night]) .dial { color:#dbaf77; }
+  :global([data-theme=night]) .rotation {
+    background:linear-gradient(160deg,#3e3243f2,#271c2ded);border-color:#eac79066;
+    box-shadow:inset 0 1px 1px #fffae332,0 5px 22px #100b1859;
+  }
+  :global([data-theme=night]) .ruler i { color:#efcd97a6; }
+  :global([data-theme=night]) .ruler:after { box-shadow:0 0 0 3px #312537,0 1px 10px #ffcc8a3a; }
+  :global([data-theme=night]) .view:before { background:linear-gradient(160deg,#f9e1b5,#e0b982); }
+  :global([data-theme=night]) .view[aria-pressed="true"] { color:#281634; }
   @media(pointer:coarse) {
     .bottle-study:has(canvas:not([hidden])) {touch-action:pan-y pinch-zoom;user-select:none}
-    .rotation button:active {background:#7a472112;border-radius:50%}
-    .rotation button[data-rotate="0"]:active{border-radius:22px}
   }
   @media(max-width:780px),(max-width:960px) and (max-height:520px) {
-    .bottle-study{--caption-gap:clamp(6px,1.3svh,15px);container-type:size}
-    .bottle-study figcaption{gap:clamp(5px,2vw,14px);margin-top:var(--caption-gap);font-size:clamp(12px,3.3vw,14px)}
-    .dial{width:min(82vw,calc(100cqh - var(--caption-gap) - 58px),505px);top:calc((100% - var(--caption-gap) - 44px)/2)}
+    .bottle-study{--caption-gap:clamp(3px,1svh,12px);--caption:72px}
+    .bottle-study figcaption{gap:6px;font-size:12px}
+    .rotation{padding-block:1px;grid-template-columns:max(44px,17%) 44px 1fr 44px max(44px,17%)}
+    .dial{max-width:505px}
     [data-angle]{font-size:clamp(15px,4.5vw,21px)}
-    .rotation button{min-width:44px}
-    .rotation:after{margin-left:0}
   }
-  @media(min-width:560px) and (max-width:960px) and (max-height:520px) {
-    .dial{width:min(36vw,calc(100cqh - 62px))}
+  @media(max-height:610px) {
+    .bottle-study{--caption:64px;--caption-gap:3px}
+    .bottle-study figcaption{font-size:11px;gap:2px}
+    .rotation{padding-block:0}
     [data-angle]{font-size:16px}
-    .bottle-study figcaption{font-size:12px;gap:5px}
-  }
-  @media(min-width:560px) and (max-width:610px) and (max-height:520px) {
-    .bottle-study figcaption{font-size:11px}
-    .rotation{gap:0}
   }
 </style>

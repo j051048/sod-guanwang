@@ -5,7 +5,7 @@ import {mkdir,stat} from 'node:fs/promises';
 const images = [
   ['amber-jar', 970, 56], ['rose',800,56], ['vine',805,57], ['orchard',850,56],
   ['bayberry',692,59], ['dew',925,56], ['rose-branch',940,57], ['kiwi',850,56], ['mulberry',720,58],
-  ['forest-bottle', 1672, 65], ['forest-bottle-portrait',887,63],
+  ['forest-bottle', 1672, 65], ['forest-bottle-portrait',887,59],
   ['forest-bottle-portrait', 650, 59, '-sm'],
   ['etching', 1430, 45], ['etching',790,43,'-sm'],
   ['bottle',720,66], ['bottle',432,63,'-sm'],
@@ -32,6 +32,19 @@ await rose.extract({left:Math.round((rw-cropWidth)*.79),top:0,width:cropWidth,he
   .avif({quality:48,effort:6}).toFile('public/media/golden-rose-portrait.avif');
 await sharp('public/images/cellar-portrait.webp')
   .avif({quality:54,effort:6}).toFile('public/media/cellar-portrait.avif');
+// One miniature contact sheet, independent of the deferred full-size scenes.
+const frames = [
+  ['forest-bottle-portrait', 196, 736, 690, 690],
+  ['golden-rose', 745, 47, 850, 850],
+  ['cellar-portrait', 0, 233, 800, 800],
+];
+const tiles = await Promise.all(frames.map(async ([file,left,top,width,height], i) => ({
+  input: await sharp('public/images/'+file+'.webp').extract({left,top,width,height})
+    .resize(112,112).png().toBuffer(),
+  left: i * 112, top: 0,
+})));
+await sharp({create:{width:336,height:112,channels:3,background:'#132b24'}})
+  .composite(tiles).webp({quality:72,effort:6}).toFile('public/media/scenes.webp');
 // Keep the verified green mark with full alpha at its largest in-page display resolution.
 await sharp('public/images/shengguomei.webp').resize(300).webp({quality:91,alphaQuality:100,effort:6}).toFile('public/media/mark.webp');
 await sharp('public/images/shengguomei.webp').resize(240)

@@ -31,7 +31,7 @@ for(const key of files) {
   let data=await fs.readFile('dist/client'+key);
   if(data.length>1500000) continue;
   if(ext==='.html'){
-    const html=data.toString().replace(/\/(?:fonts|media|images)\/[\w.-]+\.(?:avif|webp|png|woff2)(?=["'\s),])/g,
+    const html=data.toString().replace(/\/(?:fonts|media|images|study)\/[\w.-]+\.(?:avif|webp|png|woff2)(?=["'\s),])/g,
       path=>versions.get(path) || path);
     data=Buffer.from(html);
     await fs.writeFile('dist/client'+key,data);
@@ -41,7 +41,7 @@ for(const key of files) {
   const item={key,type,id};
   // Document scans have their own freshness policy and client-side srcsets.
   if ((key.startsWith('/media/') && !/^\/media\/(production|business|artwork)-sm\.avif$/.test(key)) ||
-      ext==='.woff2' || /^\/images\/(clouds(-medium)?|inscription|cellar(-portrait|-medium)?)\.webp$/.test(key)) {
+      key==='/study/foil.webp' || ext==='.woff2' || /^\/images\/(clouds(-medium)?|inscription|cellar(-portrait|-medium)?)\.webp$/.test(key)) {
     item.version='?v='+id;
     versions.set(key,key+item.version);
   }

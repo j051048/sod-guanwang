@@ -5,10 +5,10 @@ import Origins from './Origins.astro';
 interface Props { home?: boolean }
 const { home=false }=Astro.props;
 const fruits = [
-  { name: '刺梨', image: 'rose', note: '果皮从青绿转为金黄，细刺间透出果香。' },
-  { name: '猕猴桃', image: 'vine', note: '宽大的叶片下，猕猴桃沿着藤蔓垂落。' },
-  { name: '杨梅', image: 'bayberry', note: '杨梅由红转紫，细密的果肉包裹着一枚果核。' },
-  { name: '桑椹', image: 'dew', note: '一粒粒小果聚成一串，成熟时从红色转为紫黑。' }
+  { name: '刺梨', english:'Chestnut Rose', image: 'rose', note: '果皮从青绿转为金黄，细刺间透出果香。' },
+  { name: '猕猴桃', english:'Kiwifruit', image: 'vine', note: '宽大的叶片下，猕猴桃沿着藤蔓垂落。' },
+  { name: '杨梅', english:'Chinese Bayberry', image: 'bayberry', note: '杨梅由红转紫，细密的果肉包裹着一枚果核。' },
+  { name: '桑椹', english:'Mulberry', image: 'dew', note: '一粒粒小果聚成一串，成熟时从红色转为紫黑。' }
 ];
 const stages = [
   {
@@ -44,7 +44,7 @@ const arrow='M1 10H30M22 2l8 8-8 8';
         <p>刺梨、猕猴桃、杨梅和桑椹，都是圣果酶原液的果实原料。</p>
       </div>
       <div class={s.arrows}>
-        <span><span data-count>1</span><b>/</b>{fruits.length}</span>
+        <span aria-hidden="true"><span data-count>01</span><b>/</b>0{fruits.length}</span>
         {['上一种果实','下一种果实'].map((label,i)=>
           <button type="button" aria-label={label} aria-disabled={i===0?'true':'false'} data-shift={i===0?-1:1}>
             <svg aria-hidden="true" viewBox="0 0 32 20" width="30" height="20" fill="none" stroke="currentColor" stroke-width="1.4" style={i===0?'transform:rotate(180deg)':undefined}>
@@ -67,8 +67,13 @@ const arrow='M1 10H30M22 2l8 8-8 8';
                 </picture>
               </template>
               <noscript><img src={src} alt="" loading="lazy"/></noscript>
+              <span aria-hidden="true" class={s.plate} lang="en"><i>Fig.</i> 0{i+1}</span>
+              <svg aria-hidden="true" class={s.crown} viewBox="0 0 72 36" fill="currentColor">
+                <path d="M36 0v10m-13 1-1 5m27-5 1 5M10 14l-1 4m53-4 1 4" stroke="currentColor"/>
+                <path d="M36 9c1 9 3 11 12 13-9 1-11 4-12 13-1-9-3-12-12-13 9-2 11-4 12-13Z"/>
+              </svg>
             </span>
-            <span class={s.fruitName}>{fruit.name}<i>0{i+1}</i></span>
+            <span class={s.fruitName}>{fruit.name}<i lang="en">{fruit.english}</i></span>
           </button>
         })}
       </div>

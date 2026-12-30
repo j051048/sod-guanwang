@@ -52,5 +52,6 @@ const b64=await page.evaluate(async (logo) => {
 },data('public/images/shengguomei.webp'));
 mkdirSync('public/study',{recursive:true});
 await sharp(Buffer.from(b64,'base64')).removeAlpha().resize(1792).webp({quality:80,smartSubsample:true,effort:6}).toFile('public/study/foil.webp');
+await sharp(Buffer.from(b64,'base64')).removeAlpha().resize(1152).webp({quality:84,smartSubsample:true,effort:6}).toFile('public/media/foil-sm.webp');
 
 await browser.close();

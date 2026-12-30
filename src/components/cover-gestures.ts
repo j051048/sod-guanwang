@@ -26,6 +26,8 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   const scenes=[...root.querySelectorAll<HTMLElement>('.scene')];
   const text=[...root.querySelectorAll<HTMLElement>('.scene-copy')];
   const labels=[...root.querySelectorAll<HTMLElement>('.caption > span')];
+  const stills=[...root.querySelectorAll<HTMLButtonElement>('[data-scene]')];
+  const strip=root.querySelector<HTMLElement>('.stills')!;
   const index=rollingIndex(root.querySelector<HTMLElement>('.counter span')!,1);
   const rail=root.querySelector<HTMLElement>('.counter i')!;
   const glass=root.querySelector<HTMLButtonElement>('[data-magnify]')!;
@@ -70,6 +72,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     text.forEach(el=>el.style.removeProperty('translate'));
     rail.style.removeProperty('--pull');
     root.removeAttribute('data-sliding');
+    if(!strip.hasAttribute('data-scrub'))strip.style.removeProperty('--cursor');
     root.removeAttribute('aria-busy');
     preview=-1;
     progress=0;
@@ -94,6 +97,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     scenes[current].style.translate=(-pull*3.2)+'% 0';
     text[current].style.translate=(-pull*6)+'% 0';
     rail.style.setProperty('--pull',String(pull*.75));
+    strip.style.setProperty('--cursor',String(current+(target-current)*progress));
     const image=scene.querySelector('img')!;
     if(!image.complete || !image.naturalWidth) return;
     scene.style.clipPath=arc(progress/1.09,direction);
@@ -106,6 +110,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     requested=current;
     root.removeAttribute('data-sliding');
     rail.style.removeProperty('--pull');
+    strip.style.removeProperty('--cursor');
     if(!progress || preview===-1 || reduced.matches) return rest();
     const options={duration:240,easing:settle};
     const previous=scenes[current], copy=text[current], next=scenes[preview];
@@ -143,6 +148,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
       scene.style.zIndex=i===current?'2':i===previous?'1':'0';
       scene.classList.toggle('front',i===current||i===previous);
       scene.setAttribute('aria-hidden',String(i!==current));
+      stills[i].setAttribute('aria-pressed',String(i===current));
       text[i].hidden=labels[i].hidden=i!==current;
     });
     if(refocus)text[current].querySelector('a')?.focus({preventScroll:true});
@@ -226,6 +232,58 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   root.addEventListener('lostpointercapture',cancel);
   root.addEventListener('pointerleave',()=>{if(!pan?.locked)pan=undefined});
   window.addEventListener('blur',()=>stopPan(true));
+  // The ring follows the finger between frames. Only commit a new scene on
+  // release, so a quick pass across three stops never queues three downloads.
+  let scrub:{id:number;start:number;left:number;size:number}|undefined;
+  function seek(i:number){
+    stopPan(true);
+    if(i!==requested)void show(i===step(requested,1)?1:-1);
+  }
+  function position(x:number) {
+    return Math.max(0,Math.min(stills.length-1,(x-scrub!.left)/scrub!.size-.5));
+  }
+  function endScrub(){
+    if(!scrub)return;
+    const id=scrub.id;
+    scrub=undefined;
+    if(strip.hasPointerCapture(id))strip.releasePointerCapture(id);
+    strip.removeAttribute('data-scrub');
+    strip.style.removeProperty('--cursor');
+  }
+  strip.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0)return;
+    const box=strip.getBoundingClientRect();
+    scrub={id:e.pointerId,start:e.clientX,left:box.left,size:box.width/stills.length};
+  });
+  strip.addEventListener('pointermove',e=>{
+    if(scrub?.id!==e.pointerId)return;
+    if(!strip.hasAttribute('data-scrub')){
+      if(Math.abs(e.clientX-scrub.start)<6)return;
+      strip.setPointerCapture(e.pointerId);
+      strip.setAttribute('data-scrub','');
+    }
+    const value=position(e.clientX);
+    strip.style.setProperty('--cursor',String(reduced.matches?Math.round(value):value));
+  });
+  strip.addEventListener('pointerup',e=>{
+    if(scrub?.id!==e.pointerId)return;
+    const i=strip.hasAttribute('data-scrub')?Math.round(position(e.clientX)):-1;
+    endScrub();
+    if(i!==-1)seek(i);
+  });
+  strip.addEventListener('pointerleave',()=>{if(!strip.hasAttribute('data-scrub'))endScrub()});
+  strip.addEventListener('pointercancel',endScrub);
+  strip.addEventListener('lostpointercapture',e=>{if(e.target===strip)endScrub()});
+  window.addEventListener('blur',endScrub);
+  stills.forEach((button,i)=>{
+    let timer=0;
+    const hint=()=>{if(allowWarmup()){warm(i);index.enable()}};
+    button.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='mouse')timer=window.setTimeout(hint,130);
+    });
+    button.addEventListener('pointerleave',()=>clearTimeout(timer));
+    button.addEventListener('click',()=>seek(i));
+  });
   root.querySelectorAll<HTMLButtonElement>('[data-direction]').forEach(button=>{
     const delta=Number(button.dataset.direction);
     const hint=()=>{if(allowWarmup()){warm(step(requested,delta));index.enable()}};
@@ -235,7 +293,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   });
   root.addEventListener('keydown',e=>{
     if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
-    if(e.key==='Escape'){stopPan(true);lens?.close();return}
+    if(e.key==='Escape'){endScrub();stopPan(true);lens?.close();return}
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
       e.preventDefault();
       stopPan(true);

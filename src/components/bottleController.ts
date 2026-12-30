@@ -24,8 +24,9 @@ export function mountBottle(root:HTMLElement){
   const ticks = root.querySelector<SVGSVGElement>('.ticks')!;
   const readout = root.querySelector<HTMLElement>('[data-angle]')!;
   const dock = root.querySelector<HTMLElement>('.rotation')!;
-  const prompt = dock.querySelector('span')!;
-  const reset = dock.querySelector<HTMLButtonElement>('[data-rotate="0"]')!;
+  const ruler = dock.querySelector<HTMLElement>('.ruler')!;
+  const marks = ruler.querySelector('i')!;
+  const presets = dock.querySelectorAll<HTMLButtonElement>('[data-view]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const connection=(navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if(connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
@@ -37,7 +38,7 @@ export function mountBottle(root:HTMLElement){
   let spin:{from:number; to:number; start:number; duration:number; flick:boolean}|undefined;
   let drag:{
     id:number; x:number; y:number; angle:number; degreesPerPixel:number;
-    lastX:number; time:number; speed:number; moved:boolean;
+    lastX:number; time:number; speed:number; moved:boolean; rulerOffset?:number;
   }|undefined;
   let intro = 0, visible=false, started=false;
   const resize = new ResizeObserver(()=>{
@@ -65,20 +66,20 @@ export function mountBottle(root:HTMLElement){
 
   function indicate(){
     ticks.style.transform='rotate('+angle+'deg)';
+    marks.style.transform='translateX('+(angle%45)+'px)';
     const degrees=wrap(Math.round(angle));
     if(degrees!==displayed) {
       displayed=degrees;
       readout.textContent=String(degrees).padStart(3,'0')+'°';
     }
+    if(!intro) for(const button of presets){
+      const pressed=String(degrees===Number(button.dataset.view));
+      if(button.getAttribute('aria-pressed')!==pressed) button.setAttribute('aria-pressed',pressed);
+    }
     // Don't announce every intermediate frame of a keyboard turn.
     if(!intro && !spin){
       canvas.setAttribute('aria-valuenow',String(degrees));
       canvas.setAttribute('aria-valuetext',degrees===0?'正面':degrees+' 度');
-    }
-    const offCenter=!intro && degrees!==0;
-    if(prompt.hidden!==offCenter){
-      prompt.hidden=offCenter;
-      reset.hidden=!offCenter;
     }
   }
 
@@ -92,7 +93,12 @@ export function mountBottle(root:HTMLElement){
     } else if(spin){
       const p=motion.matches ? 1 : Math.min(1,Math.max(0,(time-spin.start)/spin.duration));
       angle=spin.to+(spin.from-spin.to)*(1-p)**3;
-      if(p===1) spin=undefined;
+      // The readout should never show a settled whole degree while a fraction
+      // still remains in the easing tail and could offset the next drag.
+      if(Math.abs(angle-spin.to)<.5) {
+        angle=spin.to;
+        spin=undefined;
+      }
     }
     scene.paint(angle*radians);
     indicate();
@@ -105,28 +111,31 @@ export function mountBottle(root:HTMLElement){
     spin={from:angle,to,start:performance.now(),duration,flick};
     schedule();
   }
-  function step(direction:number){
+  function step(delta:number){
     // Repeated key presses queue exact steps. Interrupt a free spin at the visible angle.
     const at=intro ? 0 : spin && !spin.flick ? spin.to : angle;
-    if(!direction) {
-      const fromReset=document.activeElement===reset;
-      turn(Math.round(angle/360)*360,380);
-      if(fromReset) canvas.focus({preventScroll:true});
-    } else turn(at+direction*45);
+    turn(at+delta);
+  }
+  function show(view:number){
+    // Choose the closest equivalent angle even after several revolutions.
+    turn(Math.round((angle-view)/360)*360+view,420);
   }
 
   function grab(event:PointerEvent){
     if(event.button!==0 || !event.isPrimary || drag) return;
-    // A thumb can start anywhere on the dial. Leave the controls and vertical scroll alone.
-    if(event.target!==canvas && (event.pointerType!=='touch' ||
-        (event.target as Element).closest('figcaption'))) return;
-    canvas.setPointerCapture(event.pointerId);
+    // Leave native scrolling alone. Touch may start anywhere on the dial.
+    const target=event.target as Element;
+    const onRuler=ruler.contains(target);
+    if(!onRuler && target!==canvas && (event.pointerType!=='touch' || target.closest('figcaption'))) return;
+    (onRuler ? ruler : canvas).setPointerCapture(event.pointerId);
     spin=undefined;
     intro=0;
     // The label projects to a radius of 15.7% of the canvas height. One CSS
     // pixel under the finger moves the front of the label by one CSS pixel.
-    const degreesPerPixel=1/(.157*canvas.clientHeight*radians);
+    const degreesPerPixel=onRuler ? 1 : 1/(.157*canvas.clientHeight*radians);
+    const track=onRuler ? ruler.getBoundingClientRect() : undefined;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle,degreesPerPixel,
+      rulerOffset:track ? event.clientX-track.left-track.width/2 : undefined,
       lastX:event.clientX,time:event.timeStamp,speed:0,moved:false};
     schedule();
   }
@@ -150,8 +159,13 @@ export function mountBottle(root:HTMLElement){
   function release(event:PointerEvent){
     if(!drag || event.pointerId!==drag.id) return;
     if(event.type==='pointerup') move(event);
-    const {speed,time,degreesPerPixel}=drag;
+    const {speed,time,degreesPerPixel,rulerOffset,moved}=drag;
     drag=undefined;
+    // Never coast past the hand-set degree. A tap advances by the nearest 5° mark.
+    if(rulerOffset!==undefined){
+      if(event.type==='pointerup' && !moved) turn(angle+Math.round(rulerOffset/5)*5,230);
+      return;
+    }
     if(event.type!=='pointerup' || motion.matches) return;
     const velocity=speed*Math.max(0,1-(event.timeStamp-time)/80);
     if(Math.abs(velocity)<.23) return;
@@ -191,7 +205,10 @@ export function mountBottle(root:HTMLElement){
     const foil=new Image();
     foil.decoding='async';
     foil.fetchPriority='low';
-    foil.src='/study/foil.webp?v=sgm2';
+    // The label spans about a third of the bottle height. Allow π texels per
+    // projected pixel around the cylinder, using the same DPR cap as the renderer.
+    const pixels=poster.clientHeight*Math.min(2.5,Math.max(1.5,devicePixelRatio));
+    foil.src=(pixels<=1100 ? root.dataset.smallFoil : root.dataset.foil)!;
     const {bottleScene}=await import('./bottleScene');
     if(abort.signal.aborted) return;
     // Size the surface without exposing a slider before its handlers are ready.
@@ -209,22 +226,27 @@ export function mountBottle(root:HTMLElement){
     }
     resize.observe(canvas);
     root.addEventListener('pointerdown',grab,options);
-    canvas.addEventListener('pointermove',move,options);
-    canvas.addEventListener('pointerup',release,options);
-    canvas.addEventListener('pointercancel',release,options);
-    canvas.addEventListener('lostpointercapture',release,options);
+    root.addEventListener('pointermove',move,options);
+    root.addEventListener('pointerup',release,options);
+    root.addEventListener('pointercancel',release,options);
+    root.addEventListener('lostpointercapture',release,options);
     canvas.addEventListener('keydown',event=>{
+      const increment=event.shiftKey?1:45;
       switch(event.key) {
-        case 'ArrowLeft': case 'ArrowDown': step(-1); break;
-        case 'ArrowRight': case 'ArrowUp': step(1); break;
-        case 'Home': case '0': step(0); break;
-        case 'End': turn(Math.round((angle-359)/360)*360+359); break;
+        case 'ArrowLeft': case 'ArrowDown': step(-increment); break;
+        case 'ArrowRight': case 'ArrowUp': step(increment); break;
+        case 'Home': case '0': show(0); break;
+        case 'End': show(359); break;
         default: return;
       }
       event.preventDefault();
     },options);
-    dock.querySelectorAll<HTMLButtonElement>('[data-rotate]').forEach(button=>{
-      button.addEventListener('click',()=>step(Number(button.dataset.rotate)),options);
+    dock.querySelectorAll('button').forEach(button=>{
+      button.addEventListener('click',()=>{
+        if(button.dataset.view===undefined) return step(Number(button.dataset.rotate));
+        show(Number(button.dataset.view));
+        if(button===document.activeElement) canvas.focus({preventScroll:true});
+      },options);
       enablePostDragTap(button,abort.signal);
     });
   }

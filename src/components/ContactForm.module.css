@@ -318,3 +318,9 @@
   .intro { padding-block-end:124px }
   .stamp { bottom:36px; top:auto; translate:none }
 }
+:global([data-theme=night]) .form{--edge:#928297;--focus:#f4d697}
+:global([data-theme=night]) .form textarea::placeholder{color:var(--muted)}
+:global([data-theme=night]) .form select option{background:var(--surface)}
+:global([data-theme=night]) :is(.local,.tel svg,.heading .tel:active,.count[data-near],.copy:active,.copy:hover){color:#efd49d}
+:global([data-theme=night]) .error{color:#ffb19d}
+:global([data-theme=night]) .actions :global(.ui-buttonc[data-size=lg]){--ui-btnc-solid-hover:#ffe8bd}

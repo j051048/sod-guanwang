@@ -11,8 +11,12 @@ const scans: Record<string, {
   business:   {width:1280, height:1761, left:10,  top:31, right:53, bottom:20},
 };
 
+export function scanWindow(src: string) {
+  return scans[src.split('/').pop()!.split('.')[0]];
+}
+
 export function scanRatio(src: string) {
-  const scan = scans[src.split('/').pop()!.split('.')[0]];
+  const scan = scanWindow(src);
   return scan && (scan.width - scan.left - scan.right) / (scan.height - scan.top - scan.bottom);
 }
 

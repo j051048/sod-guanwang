@@ -1,21 +1,70 @@
 import type { EmblaCarouselType } from 'embla-carousel';
 import { initOrigins } from './origins-controller';
-import { mountImage, near, scrollZone, smooth } from './journey-viewport';
+import { mountImage, near, scrollZone, smooth, wireKeys } from './journey-viewport';
 import { allowWarmup } from './network';
+import { rollingIndex } from './rolling-index';
 
-function wireKeys(buttons: HTMLButtonElement[], choose: (i:number)=>void) {
-  buttons.forEach((button,i)=>{
-    button.addEventListener('click',()=>choose(i));
-    button.addEventListener('keydown',event=>{
-      const last=buttons.length-1;
-      const next=({ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last} as Record<string,number>)[event.key];
-      if(next===undefined) return;
-      event.preventDefault();
-      const index=Math.min(last,Math.max(0,next));
-      choose(index);
-      buttons[index].focus({preventScroll:true});
+// The fruit plates and the five process stops share a horizontal rail.
+// Cache its actual centres on contact, then write at most once per frame.
+function scrubRail(
+  rail:HTMLElement, buttons:HTMLButtonElement[], selected:()=>number,
+  preview:(value:number)=>void, settle:(index:number)=>void, disabled?:MediaQueryList
+) {
+  const last=buttons.length-1;
+  let drag:{id:number;x:number;y:number;start:number;stride:number;initial:number;value:number;locked:boolean}|undefined;
+  let frame=0, suppressClick=false;
+  function finish(cancelled:boolean) {
+    if(!drag)return;
+    const {id,initial,locked,value}=drag;
+    drag=undefined;
+    if(!locked)return;
+    cancelAnimationFrame(frame);
+    frame=0;
+    delete rail.dataset.scrubbing;
+    if(rail.hasPointerCapture(id))rail.releasePointerCapture(id);
+    const index=cancelled ? initial : Math.round(value);
+    settle(index);
+    if(rail.contains(document.activeElement))buttons[index].focus({preventScroll:true});
+  }
+  rail.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary || event.button!==0 || drag)return;
+    suppressClick=false;
+    if(disabled?.matches)return;
+    const first=buttons[0].getBoundingClientRect(), end=buttons[last].getBoundingClientRect();
+    const start=first.x+first.width/2, stride=(end.x+end.width/2-start)/last;
+    if(stride<=0)return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,start,stride,initial:selected(),value:0,locked:false};
+  });
+  rail.addEventListener('pointermove',event=>{
+    if(!drag || drag.id!==event.pointerId)return;
+    if(!drag.locked){
+      const dx=Math.abs(event.clientX-drag.x), dy=Math.abs(event.clientY-drag.y);
+      if(Math.max(dx,dy)<6)return;
+      if(dy>=dx){drag=undefined;return}
+      drag.locked=suppressClick=true;
+      rail.setPointerCapture(drag.id);
+      rail.dataset.scrubbing='';
+    }
+    drag.value=Math.max(0,Math.min(last,(event.clientX-drag.start)/drag.stride));
+    if(!frame)frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(drag)preview(drag.value);
     });
   });
+  function release(event:PointerEvent){
+    if(event.pointerId===drag?.id)finish(event.type!=='pointerup');
+  }
+  rail.addEventListener('pointerup',release);
+  rail.addEventListener('pointercancel',release);
+  rail.addEventListener('lostpointercapture',event=>{if(event.target===rail)release(event)});
+  rail.addEventListener('pointerleave',()=>{if(!drag?.locked)drag=undefined});
+  rail.addEventListener('click',event=>{
+    if(suppressClick && event.detail)event.stopImmediatePropagation();
+  },true);
+  const cancel=()=>finish(true);
+  window.addEventListener('blur',cancel);
+  window.addEventListener('keydown',event=>{if(event.key==='Escape')cancel()});
+  disabled?.addEventListener('change',cancel);
 }
 
 function initCellar(cellar:HTMLElement, fruitIndex:()=>number) {
@@ -48,42 +97,12 @@ function initCellar(cellar:HTMLElement, fruitIndex:()=>number) {
     void image.decode().then(reveal, reveal);
   }
   wireKeys(buttons,selectStage);
-  // Capture only deliberate horizontal motion. While scrubbing, move the ring
-  // directly under the finger. Decode just the final stage on release.
-  let drag:{id:number;x:number;y:number;start:number;span:number;value:number;locked:boolean}|undefined;
-  const fraction=()=>stage/(buttons.length-1);
-  steps.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary || event.button!==0 || !matchMedia('(max-width:760px)').matches)return;
-    const rail=steps.getBoundingClientRect();
-    const inset=buttons[0].getBoundingClientRect().width/2;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:rail.x+inset,span:rail.width-2*inset,value:fraction(),locked:false};
+  // Only load the final stage on release. Crossing other stops needs no images.
+  const track=(value:number)=>steps.style.setProperty('--progress',String(value/(buttons.length-1)));
+  scrubRail(steps,buttons,()=>stage,track,index=>{
+    selectStage(index);
+    track(index);
   });
-  steps.addEventListener('pointermove',event=>{
-    if(!drag || drag.id!==event.pointerId)return;
-    if(!drag.locked){
-      const dx=Math.abs(event.clientX-drag.x), dy=Math.abs(event.clientY-drag.y);
-      if(Math.max(dx,dy)<7)return;
-      if(dy>=dx){drag=undefined;return}
-      drag.locked=true;
-      steps.setPointerCapture(drag.id);
-      steps.dataset.scrubbing='';
-    }
-    drag.value=Math.max(0,Math.min(1,(event.clientX-drag.start)/drag.span));
-    steps.style.setProperty('--progress',String(drag.value));
-  });
-  function release(event:PointerEvent){
-    if(!drag || drag.id!==event.pointerId)return;
-    const {locked,value}=drag;
-    drag=undefined;
-    if(!locked)return;
-    delete steps.dataset.scrubbing;
-    if(event.type==='pointerup')selectStage(Math.round(value*(buttons.length-1)));
-    steps.style.setProperty('--progress',String(fraction()));
-  }
-  steps.addEventListener('pointerup',release);
-  steps.addEventListener('pointercancel',release);
-  steps.addEventListener('lostpointercapture',event=>{if(event.target===steps)release(event)});
-  steps.addEventListener('pointerleave',()=>{if(!drag?.locked)drag=undefined});
   // The whole connecting line is a target, including the gaps between labels.
   steps.addEventListener('click',event=>{
     if(event.target!==steps) return;
@@ -115,7 +134,7 @@ export function initJourney(root: HTMLElement) {
   const deck=root.querySelector<HTMLElement>('[data-deck]')!;
   const buttons=[...deck.querySelectorAll<HTMLButtonElement>('[data-fruit]')];
   const [prev,next]=root.querySelectorAll<HTMLButtonElement>('[data-shift]');
-  const count=root.querySelector<HTMLElement>('[data-count]')!;
+  const count=rollingIndex(root.querySelector<HTMLElement>('[data-count]')!,1);
   const selection=root.querySelector<HTMLElement>('[data-selection]')!;
   const notes=root.querySelectorAll<HTMLElement>('[data-note]');
   const narrow=matchMedia('(max-width:760px)');
@@ -139,7 +158,7 @@ export function initJourney(root: HTMLElement) {
     const button=buttons[index];
     button.setAttribute('aria-pressed','true');
     notes[index].hidden=false;
-    count.textContent=String(index+1);
+    count.update(index+1);
     selection.style.setProperty('--selected',String(index));
     prev.setAttribute('aria-disabled',String(index===0));
     next.setAttribute('aria-disabled',String(index===buttons.length-1));
@@ -152,6 +171,18 @@ export function initJourney(root: HTMLElement) {
     reposition();
   }
   wireKeys(buttons,select);
+  const track=(value:number)=>selection.style.setProperty('--selected',String(value));
+  scrubRail(deck,buttons,()=>current,value=>{
+    select(Math.round(value),true);
+    track(value);
+  },index=>{
+    select(index,true);
+    track(index);
+  },narrow);
+  for(const arrow of [prev,next]){
+    arrow.addEventListener('pointerenter',count.enable);
+    arrow.addEventListener('focus',count.enable);
+  }
   prev.addEventListener('click',()=>select(current-1));
   next.addEventListener('click',()=>select(current+1));
 
@@ -180,7 +211,13 @@ export function initJourney(root: HTMLElement) {
     }
     slider.on('scroll',api=>{
       if(reduce.matches)return;
-      const percent=Math.max(0,Math.min(1,api.scrollProgress()))*(buttons.length-1)*100;
+      // The last snap is shorter, especially in landscape. Interpolate between
+      // real slide stops so the line never jumps back when the carousel settles.
+      const stops=api.scrollSnapList();
+      const p=Math.max(0,Math.min(1,api.scrollProgress()));
+      let i=0;
+      while(i<stops.length-2 && p>stops[i+1])i++;
+      const percent=(i+(p-stops[i])/(stops[i+1]-stops[i]||1))*100;
       selection.style.transition='none';
       selection.style.transform='translateX('+percent+'%)';
     });

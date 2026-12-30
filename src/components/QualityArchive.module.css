@@ -16,8 +16,8 @@
   --ui-segc-h: 46px;
   --ui-segc-px: 2px;
   --ui-segc-ink: var(--plum);
-  --ui-segc-text: #706472;
-  --ui-segc-line: #bcaeaf;
+  --ui-segc-text: var(--muted);
+  --ui-segc-line: var(--line);
   --ui-segc-fs: clamp(14px,1.06vw,18px);
 }
 .details { padding-block: clamp(28px,2.7vw,54px) clamp(58px,6vw,122px); }
@@ -111,9 +111,9 @@
   border-radius: 50%;
   transition: background .3s,color .3s,transform .24s var(--ease);
 }
-.preview:focus-visible .maximize { background: #f5ddb4; color: var(--plum); }
+.preview:focus-visible .maximize { background: #f5ddb4; color: #31183f; }
 @media (hover:hover) {
-  .preview:hover .maximize { background: #f5ddb4; color: var(--plum); }
+  .preview:hover .maximize { background: #f5ddb4; color: #31183f; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .archive[data-direction="forward"] { --shift: 12px; }

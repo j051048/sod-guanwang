@@ -1,4 +1,4 @@
-import { near, scrollZone, smooth } from './journey-viewport';
+import { near, scrollZone, smooth, wireKeys } from './journey-viewport';
 
 export function initOrigins(panel:HTMLElement) {
   const stage=panel.querySelector<HTMLElement>('[data-panel]')!;
@@ -7,8 +7,9 @@ export function initOrigins(panel:HTMLElement) {
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const media=matchMedia('(min-width:801px) and (min-height:620px) and (prefers-reduced-motion:no-preference)');
   const ring=panel.querySelector<SVGCircleElement>('[data-rim]')!;
+  const needle=panel.querySelector<SVGGElement>('[data-needle]')!;
   const lip=panel.querySelector<HTMLElement>('[data-lip]')!;
-  const buttons=panel.querySelectorAll('button');
+  const buttons=[...panel.querySelectorAll('button')];
   const legends=panel.querySelectorAll<HTMLElement>('[data-legend]');
   const stories=panel.querySelectorAll<HTMLElement>('[data-story]');
   const names=panel.querySelectorAll<HTMLElement>('[data-name]');
@@ -46,6 +47,7 @@ export function initOrigins(panel:HTMLElement) {
     }
     last=p;
     ring.style.strokeDashoffset=String(1-p);
+    needle.style.transform='rotate('+(p*360)+'deg)';
     const next=p<.275 ? 0 : p<.735 ? 1 : 2;
     if(step===next) return;
     buttons[step].setAttribute('aria-pressed','false');
@@ -82,10 +84,10 @@ export function initOrigins(panel:HTMLElement) {
     if(images[i].complete && images[i].naturalWidth)reveal();
     else void images[i].decode().then(reveal,reveal);
   }
+  wireKeys(buttons,choose);
   buttons.forEach((button,i)=>{
     button.addEventListener('pointerenter',()=>load(i));
     button.addEventListener('focus',()=>load(i));
-    button.addEventListener('click',()=>choose(i));
   });
   let gesture:{id:number;x:number;y:number;dx:number}|undefined;
   disc.addEventListener('pointerdown',e=>{

@@ -7,7 +7,7 @@
   max-width: none;
   height: 100dvh;
   max-height: none;
-  background: #1c1620;
+  background: #201327;
   color: var(--paper);
   overflow: hidden;
 }
@@ -16,32 +16,48 @@
   grid-template-rows: auto minmax(0,1fr) auto;
   animation: enter .18s var(--ease);
 }
-.reader::backdrop { background: #161018; }
+.reader::backdrop { background: #180d20; }
 .top, .toolbar, .top a, .reader button, .toolbar > div {
   display: flex;
   justify-content: center;
   align-items: center;
 }
 .top {
-  padding: 13px 3.2vw;
+  padding: 12px 3.2vw;
   gap: 2vw;
-  border-bottom: 1px solid #f8f5ef2a;
+  border-bottom: 1px solid #ebcf9c3a;
 }
-.top h2 { font-size: clamp(18px,1.6vw,28px); margin-right: auto; }
+.title { margin-right: auto; }
+.title h2 { font-size: clamp(18px,1.6vw,28px); }
+.title p { color: #cebdd3; font-size: 13px; margin-top: 4px; letter-spacing: .04em; }
+.touch { display: none; }
+@media (pointer: coarse) {
+  .touch { display: inline; }
+  .mouse { display: none; }
+}
 .top a { font-size: 15px; color: #ebcf9c; gap: .3em; min-height: 44px; white-space: nowrap; }
 .top a svg { width: 17px; }
-.reader button { touch-action:manipulation; min-width: 44px; height: 44px; border-radius: 50%; }
+.reader button {
+  touch-action: manipulation;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transition: color .18s, background .18s, scale .18s var(--ease);
+}
 .reader button:disabled { opacity: .35; }
 .reader button:enabled:hover, .close { background: #ffffff14; }
+.reader button:enabled:active { scale: .92; transition-duration: 60ms; }
 .reader .close:hover { background: #ffffff2c; }
+.reader .locate[aria-pressed="true"] { background: #f1cd901a; color: #f4d399; }
 .viewport {
+  --air: clamp(24px, 5vh, 64px);
   position: relative;
   container-type: size;
   touch-action: none;
   overscroll-behavior: contain;
   min-width: 0;
   overflow: hidden;
-  background: #28232c;
+  background: radial-gradient(ellipse at 50% 40%, #4c3155, #27192f 85%);
   user-select: none;
   cursor: grab;
 }
@@ -77,27 +93,44 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.hint { display: none; }
-.toolbar { gap: 24px; padding: 12px 0 max(12px,env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
+.toolbar {
+  gap: 24px;
+  border-top: 1px solid #ebcf9c3a;
+  padding: 12px 0 max(12px,env(safe-area-inset-bottom));
+  font-variant-numeric: tabular-nums;
+}
 .toolbar > div { gap: 8px; }
-.toolbar p { color: #d3c8d8; font-size: 14px; }
-.toolbar .percent { width: 4em; border-radius: 4px; }
+.ruler { width: clamp(130px, 18vw, 264px); height: 44px; }
+.toolbar .percent { width: 4em; border-radius: 8px; color: #f4d399; }
 .paging span { min-width: 46px; text-align: center; }
-.paging { border-right: 1px solid #ffffff38; padding-right: 24px; }
+.paging { border-right: 1px solid #ebcf9c3a; padding-right: 24px; }
 .message { font-size: 15px; }
 @keyframes enter { from { opacity: .4 } }
 @keyframes zoom { from { transform: scale(.94); opacity: .4 } }
 @media (max-width: 680px) {
   .top { gap: 10px; padding: max(8px,env(safe-area-inset-top)) 3vw 8px 4vw; }
-  .top h2 { font-size: 16px; }
+  .title h2 { font-size: 16px; }
+  .title p { font-size: 12px; }
   .top a { font-size: 13px; }
   .toolbar, .toolbar > div { gap: 2px; }
-  .toolbar p { display: none; }
   .paging { padding-right: 4px; margin-right: 3px; }
-  .toolbar { font-size: 14px; flex-wrap: wrap; padding-top: 6px; }
-  .toolbar .hint { display: block; width:100%; text-align:center; font-size:13px; color:#dfc89d; letter-spacing:.06em; }
+  .toolbar { font-size: 14px; flex-wrap: wrap; padding-block: 4px max(4px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 510px) {
+  .toolbar > .zoom { display: contents; }
+  .ruler { flex: 0 0 86%; order: 1; }
+}
+@media (max-width: 370px) {
+  .toolbar, .toolbar > div { gap: 0; }
+  .paging span { min-width: 34px; }
+  .paging { padding-right: 1px; margin-right: 1px; }
+  .title p .more { display: none; }
 }
 @media(max-height: 540px) {
+  .viewport { --air: 10px; }
   .top, .toolbar { padding-block: 3px; }
-  .toolbar .hint, .toolbar p { display:none; }
+  .title p { display: none; }
+}
+@media(max-height: 540px) and (max-width: 510px) {
+  .ruler { display: none; }
 }

@@ -19,6 +19,14 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f5ef" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('shengguomei-theme') === 'night') {
+          document.documentElement.dataset.theme = 'night';
+          document.querySelector('meta[name="theme-color"]').content = '#191521';
+        }
+      } catch {}
+    </script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/media/icon.png" sizes="64x64" type="image/png" />
@@ -53,6 +61,17 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
           {pages.slice(0,4).map(([href,name]) => <a href={href} aria-current={isActive(href)}>{name}</a>)}
           <span data-nav-marker aria-hidden="true"></span>
         </nav>
+        <div class="head-tools">
+          <button type="button" data-guide aria-label="搜索与站内导览" title="站内导览  /" aria-haspopup="dialog" aria-keyshortcuts="/ Control+k Meta+k">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.2 15.2 6 6"/></svg>
+          </button>
+          <button type="button" data-night aria-label="夜间阅读" aria-pressed="false" title="夜间阅读">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+              <g stroke-linecap="round"><circle cx="12" cy="12" r="5.2"/><path d="M12 1.5v2m0 17v2M1.5 12h2m17 0h2M4.6 4.6l1.5 1.5m11.8 11.8 1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5"/></g>
+              <g stroke-linejoin="round"><path d="M10 3a9.1 9.1 0 1 0 11 11A8.1 8.1 0 0 1 10 3Z"/><path d="m17 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" stroke="none" fill="currentColor"/></g>
+            </svg>
+          </button>
+        </div>
         <a class="head-contact" href="/contact" aria-current={isActive('/contact')}>商务合作
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg>
         </a>
@@ -100,11 +119,13 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
     </footer>
     <script>
       import { siteMotion } from '../components/site-motion';
+      import { readingTools } from '../components/reading-tools';
       const desktop = window.matchMedia('(min-width: 961px)');
       if(desktop.matches)siteMotion();
       else desktop.addEventListener('change',siteMotion,{once:true});
       const header = document.querySelector<HTMLElement>('.site-header')!;
       const menu = document.querySelector<HTMLDialogElement>('#site-menu')!;
+      readingTools(header,menu);
       const trigger = header.querySelector<HTMLButtonElement>('.menu-btn')!;
       let last=false;
       const onScroll = () => {
