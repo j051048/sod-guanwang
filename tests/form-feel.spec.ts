@@ -12,7 +12,7 @@ test('慢图返回时仍只显示最新选中的证照，键盘换档保持焦�
   page.on('request', request => {
     if (request.url().includes('/documents/') && request.url().endsWith('.png')) originals.push(request.url());
   });
-  await page.route('**/documents/business.webp', async route => {
+  await page.route('**/media/business-*.avif', async route => {
     await delay.wait;
     await route.continue();
   });

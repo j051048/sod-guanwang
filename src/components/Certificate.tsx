@@ -38,7 +38,9 @@ export default function Certificate({src, alt, preview, ...props}: Props) {
   } as CSSProperties;
   return <span className={s.fit} data-certificate={name} style={style}>
     <picture className={s.paper} data-paper="">
-      {src.endsWith('.webp') && <source media="(max-width: 780px)" type="image/avif" srcSet={'/media/'+name+'-sm.avif'} />}
+      {src.endsWith('.webp') && <source type="image/avif"
+        srcSet={'/media/'+name+'-sm.avif 820w, /media/'+name+'.avif ' + (name === 'business' ? 887 : 1320) + 'w'}
+        sizes="(max-width: 780px) 92vw, (max-width: 1100px) 52vw, 610px" />}
       <img src={src} alt={alt} draggable={false} width={scan.width} height={scan.height}
         style={preview ? {backgroundImage: 'url("' + preview + '")', backgroundSize: '100% 100%'} : undefined}
         {...props} />

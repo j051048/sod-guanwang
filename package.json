@@ -12,6 +12,7 @@
     "start": "node server.mjs",
     "perf": "node scripts/benchmark.mjs",
     "perf:scroll": "node scripts/scroll-benchmark.mjs",
+    "perf:compare": "node scripts/compare-performance.mjs",
     "media:variants": "node scripts/media-variants.mjs",
     "check": "astro check",
     "test:e2e": "playwright test",

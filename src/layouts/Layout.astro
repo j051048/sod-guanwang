@@ -39,7 +39,7 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
     <meta property="og:image" content={Astro.site ? new URL(image, Astro.site).href : image} />
     {url && <meta property="og:url" content={url.href} />}
     {home && <>
-      <link rel="preload" as="image" href="/media/forest-bottle.avif" type="image/avif" media="(aspect-ratio > 9/10)" fetchpriority="high" />
+      <link rel="preload" as="image" imagesrcset="/media/forest-bottle-960.avif 960w, /media/forest-bottle-1440.avif 1440w, /media/forest-bottle.avif 1672w" imagesizes="100vw" type="image/avif" media="(aspect-ratio > 9/10)" fetchpriority="high" />
       <link rel="preload" as="image" imagesrcset="/media/forest-bottle-portrait-sm.avif 650w, /media/forest-bottle-portrait.avif 887w" imagesizes="100vw" type="image/avif" media="(max-aspect-ratio: 9/10)" fetchpriority="high" />
     </>}
     <link rel="preload" href="/fonts/shengxin-serif.woff2" as="font" type="font/woff2" crossorigin />

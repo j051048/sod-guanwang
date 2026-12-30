@@ -23,6 +23,15 @@ for(const [name,width,quality,suffix=''] of images) {
     .avif({quality,effort,chromaSubsampling:name.includes('bottle')?'4:4:4':'4:2:0'}).toFile(target);
   console.log(target,info.size,'bytes,',Math.round(info.size*100/(await stat(input)).size)+'% of source');
 }
+// Desktop covers are full-bleed. Offer DPR-1-exact steps so a 1440px screen
+// doesn't have to download/scale the 1672px master; the master stays in srcset
+// for high-density and wider displays.
+for (const [width, quality, suffix] of [[960, 56, '-960'], [1440, 61, '-1440']]) {
+  const target = 'public/media/forest-bottle' + suffix + '.avif';
+  const info = await sharp('public/images/forest-bottle.webp').resize({width, withoutEnlargement:true})
+    .avif({quality, effort:8, chromaSubsampling:'4:2:0'}).toFile(target);
+  console.log(target, info.size, 'bytes');
+}
 // Keep the fruit near the same focal point as the wide crop without sending
 // the discarded left half to phones.
 const rose=sharp('public/images/golden-rose.webp');
@@ -54,6 +63,11 @@ await sharp('public/images/shengguomei.webp').resize(64,64,{fit:'contain',backgr
   .png({palette:true,colours:128}).toFile('public/media/icon.png');
 // Derive mobile previews from the original scans. The reader still uses the original PNG.
 for (const name of ['production','business','artwork']) {
+  // Full-width AVIFs cover high-density / zoomed reading without falling back
+  // to the much heavier WebP. 4:4:4 keeps certificate type and seals crisp.
+  await sharp('public/documents/'+name+'.png')
+    .resize({width:name==='business'?887:1320,withoutEnlargement:true})
+    .avif({quality:64,effort:7,chromaSubsampling:'4:4:4'}).toFile('public/media/'+name+'.avif');
   await sharp('public/documents/'+name+'.png').resize({width:name==='business'?720:820})
     .avif({quality:66,effort:6,chromaSubsampling:'4:4:4'}).toFile('public/media/'+name+'-sm.avif');
 }

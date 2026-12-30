@@ -142,11 +142,14 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
       if (!allowWarmup()) return;
       const file = records[keys[index]].file;
       if (!file) return;
-      // Match Certificate's responsive preview. Never fetch originals on drag.
-      if (file === reportUrl) preload(file.replace('.pdf','-sm.webp'),{as:'image'});
-      else if (matchMedia('(max-width:780px)').matches)
-        preload(file.replace('/documents/','/media/').replace('.png','-sm.avif'),{as:'image',type:'image/avif'});
-      else preload(file.replace('.png','.webp'),{as:'image'});
+      // Match Certificate's responsive AVIF source. Never fetch originals on drag.
+      if (file === reportUrl) { preload(file.replace('.pdf','-sm.webp'),{as:'image'}); return; }
+      const stem = file.replace('/documents/','/media/').replace('.png','');
+      preload(stem + '-sm.avif', {
+        as: 'image', type: 'image/avif',
+        imageSrcSet: `${stem}-sm.avif 820w, ${stem}.avif ${stem.endsWith('business') ? 887 : 1320}w`,
+        imageSizes: '(max-width: 780px) 92vw, (max-width: 1100px) 52vw, 610px',
+      });
     });
   useEffect(() => {
     function sync(event?: Event) {

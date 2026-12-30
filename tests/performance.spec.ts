@@ -94,3 +94,26 @@ test.describe('移动端首屏资源预算',()=>{
     });
   }
 });
+
+test.describe('桌面端按显示尺寸选择清晰资源',()=>{
+  test('首页预加载与主图匹配 1440 AVIF，品质档案使用 AVIF 预览',async({page})=>{
+    await page.goto('/',{waitUntil:'networkidle'});
+    const hero=page.locator('[data-cover] img').first();
+    await expect.poll(()=>hero.evaluate((image:HTMLImageElement)=>image.currentSrc)).toContain('/media/forest-bottle-1440.avif');
+    const preloads=await page.locator('link[rel="preload"][as="image"]').evaluateAll(links=>
+      links.map(link=>({srcset:link.getAttribute('imagesrcset')||'',sizes:link.getAttribute('imagesizes')||''})));
+    expect(preloads.some(link=>/\/media\/forest-bottle-1440\.avif(?:\?[^ ]+)? 1440w/.test(link.srcset)&&link.sizes==='100vw')).toBe(true);
+    const images=await page.evaluate(()=>performance.getEntriesByType('resource')
+      .map(entry=>new URL(entry.name).pathname).filter(path=>path.includes('forest-bottle')));
+    expect(images).toContain('/media/forest-bottle-1440.avif');
+    expect(images).not.toContain('/media/forest-bottle.avif');
+
+    await page.goto('/quality',{waitUntil:'networkidle'});
+    await page.locator('astro-island:not([ssr]) [role=tablist]').waitFor();
+    const preview=page.locator('[data-certificate="production"] img');
+    await expect.poll(()=>preview.evaluate((image:HTMLImageElement)=>image.currentSrc)).toContain('/media/production-sm.avif');
+    const previews=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname));
+    expect(previews).not.toContain('/documents/production.webp');
+    expect(previews).not.toContain('/documents/production.png');
+  });
+});

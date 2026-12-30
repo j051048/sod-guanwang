@@ -72,6 +72,18 @@ import ArchiveIndex from '../components/ArchiveIndex.astro';
     :global(#orchard){contain-intrinsic-block-size:auto calc(333px + min(85vw,39svh))}
     :global(#origins){contain-intrinsic-block-size:auto calc(100svh - 80px)}
   }
+  /* Desktop covers are full-height, so the journal below them can stay out of
+     the first layout and style pass. Fallbacks follow the measured section
+     heights and smoothly track the viewport; `auto` remembers the real size. */
+  @media screen and (min-width:761px){
+    :global(#orchard),:global(#cellar),:global(#origins),.company,.connect,:global(.site-foot){content-visibility:auto}
+    :global(#orchard){contain-intrinsic-block-size:auto clamp(650px,65vw,940px)}
+    :global(#cellar){contain-intrinsic-block-size:auto clamp(855px,calc(2800px - 135vw),1060px)}
+    :global(#origins){contain-intrinsic-block-size:auto clamp(1574px,calc(2760px - 82vw),1981px)}
+    .company{contain-intrinsic-block-size:auto clamp(560px,calc(47vw + 169px),850px)}
+    .connect{contain-intrinsic-block-size:auto clamp(416px,calc(20.3vw + 247px),540px)}
+    :global(.site-foot){contain-intrinsic-block-size:auto clamp(542px,calc(19.7vw + 378px),665px)}
+  }
   @media screen and (min-width:550px) and (max-width:760px) and (max-height:520px){
     :global(#orchard){contain-intrinsic-block-size:auto calc(315px + clamp(210px,58svh,304px))}
     :global(#cellar),:global(#origins){contain-intrinsic-block-size:auto calc(100svh - var(--header))}

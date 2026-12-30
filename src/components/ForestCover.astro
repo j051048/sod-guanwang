@@ -18,7 +18,7 @@ const scenes = [
         {i===0 ? <>
           <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset="/media/forest-bottle-portrait-sm.avif 650w, /media/forest-bottle-portrait.avif 887w" sizes="100vw"/>
           <source media="(max-aspect-ratio: 9/10)" srcset={'/images/'+mobile+'.webp?v=sgm'}/>
-          <source type="image/avif" srcset="/media/forest-bottle.avif"/>
+          <source type="image/avif" srcset="/media/forest-bottle-960.avif 960w, /media/forest-bottle-1440.avif 1440w, /media/forest-bottle.avif 1672w" sizes="100vw"/>
           <img src={'/images/'+image+'.webp?v=sgm'} alt={alt} fetchpriority="high" draggable="false"/>
         </> : <template>
           <source type="image/avif" media="(max-aspect-ratio: 9/10)" srcset={i===1 ? '/media/golden-rose-portrait.avif' : '/media/cellar-portrait.avif'} />
@@ -39,10 +39,7 @@ const scenes = [
         <h1>{title.map((line,row)=><span class="mask"><span>
           {row===1 && <svg class="print" viewBox="0 0 108 74" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true">
             <circle cx="29" cy="21" r="10" stroke="none" fill="currentColor"/>
-            <path pathLength="1" d="M2 51q10-4 19-14l6-2 9 5 7-3 8-10 4-1 7-11 6 6 12 6 8 11 16 6"/>
-            <path pathLength="1" d="M3 55c17-3 15-14 28-11s17-1 25-14l6-7 9 8 8 4 7 9 17 5"/>
-            <path pathLength="1" d="M1 59q11-1 23-9l13-1c15 6 25-19 30-13s24 16 35 17M8 62q17-8 28-7c24 2 36-25 52-14l18 10M21 65c25-10 29 6 57-15q13-9 24-3"/>
-            <path pathLength="1" d="M36 66c22-2 21 6 42-9q12-10 25 1M57 68q10 2 27-9l14 2M79 67l11-3"/>
+            <path pathLength="1" d="M2 51q10-4 19-14l6-2 9 5 7-3 8-10 4-1 7-11 6 6 12 6 8 11 16 6M3 55c17-3 15-14 28-11s17-1 25-14l6-7 9 8 8 4 7 9 17 5M1 59q11-1 23-9l13-1c15 6 25-19 30-13s24 16 35 17M8 62q17-8 28-7c24 2 36-25 52-14l18 10M21 65c25-10 29 6 57-15q13-9 24-3M36 66c22-2 21 6 42-9q12-10 25 1M57 68q10 2 27-9l14 2M79 67l11-3"/>
           </svg>}{line}
         </span></span>)}</h1>
         <p class="description">{description.map(line=><span>{line}</span>)}</p>

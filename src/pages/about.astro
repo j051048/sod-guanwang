@@ -322,6 +322,14 @@ const history = [
   .visit p{color:inherit}
   .visit .cta{color:var(--plum);background:var(--paper)}
   .visit .cta:hover{background:#ecd1a4}
+  /* Keep below-the-fold editorial sections out of the first style/layout pass.
+     `auto` caches the real height after the first scroll, while the fallback
+     preserves scrollbar, anchor targets and sticky contexts before that. */
+  .origin,.history,.visit,:global(.album){content-visibility:auto}
+  .origin{contain-intrinsic-block-size:auto clamp(730px,calc(40vw + 400px),970px)}
+  :global(.album){contain-intrinsic-block-size:auto clamp(690px,calc(46.6vw + 301px),972px)}
+  .history{contain-intrinsic-block-size:auto clamp(777px,calc(45.4vw + 398px),1052px)}
+  .visit{contain-intrinsic-block-size:auto clamp(278px,calc(18vw + 128px),387px)}
   @media(max-width:1100px) and (min-width:761px) {
     .cover { min-height:clamp(520px,67vw,700px) }
     .cover-inner p:last-child { max-width:40vw; font-size:16px }
@@ -341,6 +349,10 @@ const history = [
   }
   @media(max-width:760px){
     .about { --space:clamp(42px,7.4svh,72px); --body:16px }
+    .origin{contain-intrinsic-block-size:auto 909px}
+    :global(.album){contain-intrinsic-block-size:auto 725px}
+    .history{contain-intrinsic-block-size:auto 1175px}
+    .visit{contain-intrinsic-block-size:auto 341px}
     .history,.origin { grid-template-columns:1fr }
     .cover { min-height:min(100svh - var(--header),990px); justify-content:space-between; align-items:center; padding-block:clamp(24px,5svh,58px) max(24px,env(safe-area-inset-bottom)) }
     .cover-inner { text-align:center; padding-bottom:max(180px,28svh) }

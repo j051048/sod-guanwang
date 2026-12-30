@@ -496,4 +496,15 @@ const questions = [
   @media(min-width:781px) and (max-width:1099px) and (min-height:521px){
     .folio figcaption{min-height:3.4em}
   }
+  /* Formula, proof and questions are below the product cover. Deferring them
+     keeps the initial style/layout atomic for the LCP text and bottle study. */
+  .botanicals,.proof,.questions{content-visibility:auto}
+  .botanicals{contain-intrinsic-block-size:auto clamp(627px,57vw,820px)}
+  .proof{contain-intrinsic-block-size:auto clamp(522px,42vw,610px)}
+  .questions{contain-intrinsic-block-size:auto clamp(706px,56vw,810px)}
+  @media(max-width:780px){
+    .botanicals{contain-intrinsic-block-size:auto clamp(700px,calc(550px + 55vw),820px)}
+    .proof{contain-intrinsic-block-size:auto clamp(700px,calc(467px + 66vw),800px)}
+    .questions{contain-intrinsic-block-size:auto 778px}
+  }
 </style>
