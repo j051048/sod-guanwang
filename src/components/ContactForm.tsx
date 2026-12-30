@@ -15,6 +15,17 @@ const topics = {
 } as const;
 type Intent = keyof typeof topics;
 type Mode = 'pending' | 'disabled' | 'offline' | 'local' | 'online';
+// Short labels are visible even at 320px. Only an explicit tap inserts the
+// corresponding question, which the visitor can edit like any other line.
+const questions: Record<Intent, [string, string][]> = {
+  channel: [['经销条件', '成为经销商需要满足哪些条件？'], ['首批订货', '首次订货有数量要求吗？'], ['供货区域', '目前可以向哪些地区供货？']],
+  gift: [['礼盒规格', '有哪些礼盒规格可选？'], ['批量采购', '批量采购如何报价？'], ['交付时间', '确认订单后多久可以交付？']],
+  experience: [['门店展示', '门店展示需要准备什么？'], ['试饮活动', '可以安排试饮活动吗？'], ['产品资料', '能否提供产品介绍资料？']],
+  industry: [['原料供应', '原料供应商需要提供哪些资料？'], ['技术交流', '如何安排技术交流？'], ['项目对接', '产业合作项目可以与谁对接？']],
+  product: [['原液配料', '原液有哪些配料？'], ['包装规格', '有哪些包装规格可选？'], ['贮存方法', '开封后应该如何保存？']],
+  report: [['核对批次', '如何核对手中产品的批次与对应资料？'], ['资料原件', '能否提供可供核验的资料原件？'], ['最新资料', '这些资料有更新版本吗？']],
+  support: [['售后流程', '如何申请售后服务？'], ['所需凭证', '需要保留哪些购买凭证？'], ['处理进度', '如何查询售后进度？']],
+};
 const documents = {
   license: '食品生产许可证 SC10652263011148',
   business: '营业执照（2016 年留存副本）',
@@ -26,8 +37,9 @@ const documents = {
 type ContactProps = { business?: string; support?: string; address: string };
 // Enter moves to the next field on touch keyboards. Let the IME consume its
 // own Enter while composing Chinese, and preserve normal desktop submission.
+// Safari may end composition before dispatching its final Enter (code 229).
 function advance(event: KeyboardEvent<HTMLInputElement>, next: string) {
-  if (event.key !== 'Enter' || event.nativeEvent.isComposing ||
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
       !matchMedia('(pointer:coarse)').matches) return;
   const field = event.currentTarget.form?.elements.namedItem(next);
   if (field instanceof HTMLElement) {
@@ -97,6 +109,8 @@ export default function ContactForm({ business, support, address }: ContactProps
   const intentRef = useRef<HTMLSelectElement>(null);
   const resume = useRef(false);
   const contactRef = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  const copyVersion = useRef(0);
   const request = useRef<{ body: string; id: string } | null>(null);
 
   useEffect(() => {
@@ -174,12 +188,46 @@ export default function ContactForm({ business, support, address }: ContactProps
   const heading = ['report', 'support', 'product'].includes(intent) ? topics[intent][0] : '洽谈合作';
   const note = `圣心生物，您好！我想了解${topics[intent][0]}。\n${prefix}${message.trim()}`.trim();
 
+  useEffect(() => {
+    if (copy !== 'copied') return;
+    const timer = window.setTimeout(() => setCopy('ready'), 3000);
+    return () => window.clearTimeout(timer);
+  }, [copy]);
+
+  function resetFeedback() {
+    ++copyVersion.current;
+    setCopy('ready');
+    setProblem('');
+  }
+
+  const lines = message.split('\n');
+  const separator = message ? '\n' : '';
+  function toggleQuestion(question: string) {
+    const index = lines.indexOf(question);
+    if (index !== -1) {
+      // Never remove an edited sentence, a substring or a neighbouring line.
+      const kept = [...lines];
+      kept.splice(index, 1);
+      setMessage(kept.join('\n'));
+    } else {
+      const next = message + separator + question;
+      if (next.length > limit) return;
+      setMessage(next);
+      requestAnimationFrame(() => {
+        const field = messageRef.current;
+        if (field && field.value === next) field.scrollTop = field.scrollHeight;
+      });
+    }
+    resetFeedback();
+  }
+
   async function copyNote() {
+    const version = ++copyVersion.current;
     try {
       await navigator.clipboard.writeText(note);
-      setCopy('copied');
+      if (copyVersion.current === version) setCopy('copied');
     } catch {
-      setCopy('manual');
+      if (copyVersion.current === version) setCopy('manual');
     }
   }
 
@@ -262,16 +310,16 @@ export default function ContactForm({ business, support, address }: ContactProps
         </a>}
       </div>
       {mode === 'local' && <p className={styles.local}>本地演示 · 请使用测试信息，记录仅保存在本地服务器，不会发送给企业。</p>}
-      <div>
+      <div className={styles.intent}>
         <label className={styles.label} htmlFor="intent">咨询方向</label>
         <div className={styles.control}>
           <select id="intent" name="intent" ref={intentRef} value={intent} disabled={busy} onChange={(event) => {
             setIntent(event.target.value as Intent);
-            setCopy('ready');
-            setProblem('');
+            resetFeedback();
           }}>
             {Object.entries(topics).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
           </select>
+          <svg viewBox="0 0 24 24" className={styles.chevron} width="22" height="22" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
         </div>
         {prefix && <p className={styles.explain}>{prefix}</p>}
       </div>
@@ -295,12 +343,30 @@ export default function ContactForm({ business, support, address }: ContactProps
             {message.length} / {limit}
           </span>
         </div>
+        <div className={styles.questions} role="group" aria-label="点选问题加入需求说明，再点一次移除未编辑的问题">
+          {questions[intent].map(([label, question]) => {
+            const selected = lines.includes(question);
+            const full = !selected && message.length + separator.length + question.length > limit;
+            return <button key={question} type="button" title={full ? '剩余字数不足' : question}
+              aria-controls="message" aria-pressed={selected} disabled={busy || full}
+              onPointerDown={event => {
+                // Keep the keyboard open and the layout still while composing.
+                if (document.activeElement === messageRef.current) event.preventDefault();
+              }}
+              onClick={() => toggleQuestion(question)}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+                <path d="M2.5 8h11M8 2.5v11"/>
+                <path d="m2 8 4 4 8-9"/>
+              </svg>
+              {label}
+            </button>;
+          })}
+        </div>
         <div className={styles.control}>
-          <textarea id="message" name="message" rows={4} placeholder={topics[intent][1]} value={message}
+          <textarea id="message" name="message" rows={3} ref={messageRef} placeholder={topics[intent][1]} value={message}
             aria-describedby="message-count" maxLength={limit} disabled={busy} onChange={(event) => {
               setMessage(event.target.value);
-              setCopy('ready');
-              setProblem('');
+              resetFeedback();
             }} />
         </div>
       </div>
@@ -327,9 +393,16 @@ export default function ContactForm({ business, support, address }: ContactProps
           <PrivacyNotice mode={mode} address={address} />
         </div>
         {enabled ? (
-          <Button type="submit" size="lg" loading={busy}>{busy ? '正在提交' : problem ? '重新提交' : '提交咨询'}</Button>
+          <Button type="submit" size="lg" loading={busy}
+            iconRight={<svg viewBox="0 0 22 16" width="22" height="16" stroke="currentColor" fill="none" strokeWidth="1.5"><path d="M1 8h19m-7-7 7 7-7 7"/></svg>}>
+            {busy ? '正在提交' : problem ? '重新提交' : '提交咨询'}
+          </Button>
         ) : mode !== 'pending' && (
-          <Button type="button" size="lg" aria-live="polite" onClick={copyNote}>
+          <Button type="button" size="lg" aria-live="polite" onClick={copyNote}
+            icon={<svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" strokeWidth="1.6">
+              {copy === 'copied' ? <path d="m3 12 6 6L21 5"/> :
+                <><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></>}
+            </svg>}>
             {copy === 'copied' ? '已复制咨询内容' : '复制咨询内容'}
           </Button>
         )}

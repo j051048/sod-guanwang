@@ -1,4 +1,5 @@
 import BezierEasing from 'bezier-easing';
+import {enablePostDragTap} from './touch-activation';
 import {rollingIndex} from './rolling-index';
 import {allowWarmup} from './network';
 
@@ -31,6 +32,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   const index=rollingIndex(root.querySelector<HTMLElement>('.counter span')!,1);
   const rail=root.querySelector<HTMLElement>('.counter i')!;
   const glass=root.querySelector<HTMLButtonElement>('[data-magnify]')!;
+  enablePostDragTap(glass);
   let lens:ReturnType<typeof import('./cover-lens').coverLens>|undefined;
   let current=0,requested=0,revision=0,paintId=0;
   let pan:Pan|undefined, hold=0;
@@ -229,7 +231,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     if(event.pointerId===pan?.id)stopPan(true);
   }
   root.addEventListener('pointercancel',cancel);
-  root.addEventListener('lostpointercapture',cancel);
+  root.addEventListener('lostpointercapture',e=>{if(e.target===root)cancel(e)});
   root.addEventListener('pointerleave',()=>{if(!pan?.locked)pan=undefined});
   window.addEventListener('blur',()=>stopPan(true));
   // The ring follows the finger between frames. Only commit a new scene on
@@ -276,6 +278,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   strip.addEventListener('lostpointercapture',e=>{if(e.target===strip)endScrub()});
   window.addEventListener('blur',endScrub);
   stills.forEach((button,i)=>{
+    enablePostDragTap(button);
     let timer=0;
     const hint=()=>{if(allowWarmup()){warm(i);index.enable()}};
     button.addEventListener('pointerenter',e=>{

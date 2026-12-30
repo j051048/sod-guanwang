@@ -1,22 +1,7 @@
+import { enablePostDragTap } from './touch-activation';
+
 const radians = Math.PI / 180;
 const wrap = (angle:number) => ((angle%360)+360)%360;
-
-// A browser can suppress the first synthetic click immediately after a fling.
-// Handle a stationary touch on release, keeping native keyboard clicks intact.
-export function enablePostDragTap(control:HTMLElement, signal?:AbortSignal){
-  let start:Touch|undefined;
-  control.addEventListener('touchstart',event=>{
-    start=event.touches.length===1 ? event.touches[0] : undefined;
-  },{signal,passive:true});
-  control.addEventListener('touchend',event=>{
-    const finger=event.changedTouches[0];
-    if(!start || event.touches.length || !event.cancelable || finger.identifier!==start.identifier)return;
-    if(Math.hypot(finger.clientX-start.clientX,finger.clientY-start.clientY)>10)return;
-    event.preventDefault();
-    const action=control instanceof HTMLLabelElement ? control.control : control;
-    action?.click();
-  },{signal,passive:false});
-}
 
 export function mountBottle(root:HTMLElement){
   const canvas = root.querySelector('canvas')!;

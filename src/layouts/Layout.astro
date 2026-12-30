@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import BrandLink from '../components/BrandLink.astro';
+import PocketGuide from '../components/PocketGuide.astro';
 import { business, support } from '../lib/phones';
 interface Props { title: string; description: string; image?: string; home?: boolean }
 const { title, description, image = '/images/mountain.webp', home = false } = Astro.props;
@@ -79,11 +80,13 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
       </div>
     </header>
     <div class="reading-line" aria-hidden="true"></div>
+    <PocketGuide />
     <dialog id="site-menu" aria-label="网站导航">
       <div class="menu-head"><BrandLink /><button class="menu-btn close-menu" aria-label="关闭导航" autofocus><span></span><span></span></button></div>
       <nav aria-label="手机导航">
         {[['/','首页'], ...pages].map(([href,name],i) => <a href={href} aria-current={isActive(href)} style={'--order:'+i}><small aria-hidden="true">0{i+1}</small>{name}</a>)}
       </nav>
+      <div class="menu-land" aria-hidden="true">贵州 · 台江 <small lang="en">TAIJIANG, GUIZHOU</small></div>
     </dialog>
     <noscript><nav class="native-nav">{pages.map(([href,name]) => <a href={href}>{name}</a>)}</nav></noscript>
     <main id="main"><slot /></main>

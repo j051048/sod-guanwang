@@ -14,6 +14,10 @@ const photos = [
         <p class="kicker">圣心影像 <span lang="en">II　Photo Journal</span></p>
         <h2 id="album-heading">从研发到生产</h2>
       </div>
+      <div class="track" style={'--frames:'+photos.length}>
+        {photos.map((_,index)=><span aria-hidden="true">{String(index+1).padStart(2,'0')}</span>)}
+        <input type="range" data-film-index min="0" max={photos.length-2} step="any" value="0" aria-label="拖动切换企业照片"/>
+      </div>
       <div class="controls">
         <span class="count" aria-live="polite"><span data-current>01 – 02</span><i>/</i>{String(photos.length).padStart(2,'0')}</span>
         <button type="button" data-prev aria-label="上一张企业照片" aria-disabled="true"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M31 10H2L12 1M2 10L12 19"/></svg></button>
@@ -27,7 +31,7 @@ const photos = [
             <template>
               <picture>
                 {photo.image==='vats' && <source type="image/avif" srcset="/media/vats-sm.avif 1x, /media/vats.avif 2x" />}
-                <img src={'/images/'+photo.image+'.webp'} alt={photo.alt} decoding="async" />
+                <img src={'/images/'+photo.image+'.webp'} alt={photo.alt} decoding="async" draggable="false" />
               </picture>
             </template>
             <noscript><img src={'/images/'+photo.image+'.webp'} alt={photo.alt} loading="lazy" decoding="async" /></noscript>
@@ -41,7 +45,6 @@ const photos = [
       )}
     </div>
     <div class="album-foot">
-      <div class="track" aria-hidden="true"><i></i></div>
       <a class="text-link" href="/craft">细看原料与工艺</a>
     </div>
   </div>
@@ -71,25 +74,28 @@ const photos = [
   const next = document.querySelector<HTMLButtonElement>('[data-next]')!;
   const motionOff = matchMedia('(prefers-reduced-motion:reduce)');
   const single = matchMedia('(max-width:760px)');
-  const track = document.querySelector<HTMLElement>('.album-foot .track')!;
+  const track = document.querySelector<HTMLInputElement>('[data-film-index]')!;
   const last = () => items.length - (single.matches?1:2);
   let selected=0, stride=0;
   let destination:number | null=null;
   const clamp = (i:number) => Math.min(last(),Math.max(i,0));
   function update(force=false){
     if(!stride) return;
-    const i=clamp(Math.round(film.scrollLeft/stride));
+    const position=clamp(film.scrollLeft/stride);
+    if(!film.hasAttribute('data-seeking')) track.valueAsNumber=position;
+    const i=Math.round(position);
     if(!force && selected===i) return;
     selected=i;
     const label=String(i+1).padStart(2,'0')+(single.matches?'':' – '+String(i+2).padStart(2,'0'));
     if(counter.textContent!==label) counter.textContent=label;
     prev.setAttribute('aria-disabled',String(i===0));
     next.setAttribute('aria-disabled',String(i===last()));
-    track.style.setProperty('--read',String((i+items.length-last())/items.length));
+    track.setAttribute('aria-valuetext','第 '+label+' 张，共 '+items.length+' 张');
   }
   function measure(){
     // Equal-width slides only require a single measurement per resize.
     stride=items[1].offsetLeft-items[0].offsetLeft;
+    track.max=String(last());
     destination=null;
     update(true);
   }
@@ -120,11 +126,64 @@ const photos = [
   });
   prev.addEventListener('click',()=>show((destination??selected)-1));
   next.addEventListener('click',()=>show((destination??selected)+1));
-  film.addEventListener('keydown',e=>{
+  function key(e:KeyboardEvent){
+    if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
     const pos=destination??selected;
     const keys:Record<string,number>={ArrowLeft:pos-1,ArrowRight:pos+1,Home:0,End:last()};
+    if(e.currentTarget===track) Object.assign(keys,{ArrowUp:pos+1,ArrowDown:pos-1,PageUp:last(),PageDown:0});
     if(Object.hasOwn(keys,e.key)){e.preventDefault();show(keys[e.key])}
+  }
+  film.addEventListener('keydown',key);
+  track.addEventListener('keydown',key);
+  // While the film is under direct manipulation, let it travel continuously
+  // between stops. Use the same native snap positions on release and touch.
+  function seek(position:number){
+    if(!stride)measure();
+    destination=null;
+    film.setAttribute('data-seeking','');
+    film.scrollLeft=stride*clamp(position);
+  }
+  function commit(){
+    if(!film.hasAttribute('data-seeking'))return;
+    const frame=Math.round(film.scrollLeft/stride);
+    film.removeAttribute('data-seeking');
+    show(frame);
+    update(true);
+  }
+  track.addEventListener('input',()=>seek(track.valueAsNumber));
+  track.addEventListener('change',commit);
+  track.addEventListener('pointerup',commit);
+  track.addEventListener('pointercancel',commit);
+  let slide:{id:number;x:number;start:number;moving:boolean}|undefined;
+  film.addEventListener('pointerdown',event=>{
+    if(event.pointerType!=='mouse' || event.button!==0 || !(event.target as Element).closest('.photo'))return;
+    if(!stride)measure();
+    slide={id:event.pointerId,x:event.clientX,start:film.scrollLeft,moving:false};
   });
+  film.addEventListener('pointermove',event=>{
+    if(!slide || event.pointerId!==slide.id)return;
+    const dx=slide.x-event.clientX;
+    if(!slide.moving) {
+      if(Math.abs(dx)<6)return;
+      film.setPointerCapture(slide.id);
+      slide.moving=true;
+    }
+    const position=clamp((slide.start+dx)/stride);
+    track.valueAsNumber=position;
+    seek(position);
+  });
+  function finishSlide(){
+    if(!slide)return;
+    const {id,moving}=slide;
+    slide=undefined;
+    if(film.hasPointerCapture(id))film.releasePointerCapture(id);
+    if(moving)commit();
+  }
+  film.addEventListener('pointerup',finishSlide);
+  film.addEventListener('pointercancel',finishSlide);
+  film.addEventListener('lostpointercapture',finishSlide);
+  film.addEventListener('pointerleave',()=>{if(!slide?.moving)finishSlide()});
+  window.addEventListener('blur',finishSlide);
   for(const event of ['scrollend','pointerdown','wheel']) film.addEventListener(event,()=>destination=null,{passive:true});
   const preview = document.querySelector<HTMLDialogElement>('#album-preview')!;
   const photo = preview.querySelector<HTMLElement>('.preview-photo')!;
@@ -147,7 +206,7 @@ const photos = [
       photo.replaceChildren(enlarged);
       if(preview.open && !motionOff.matches){
         enlarged.animate({opacity:[.58,1],transform:['translateX('+direction*8+'%)','translateX(0)']},
-          {duration:320,easing:'cubic-bezier(.19,.8,.2,1)'});
+          {duration:240,easing:'cubic-bezier(.19,.8,.2,1)'});
       }
       caption.textContent=enlarged.alt;
       number.textContent=(i+1)+' / '+items.length;
@@ -170,7 +229,7 @@ const photos = [
     const dy=source.y-target.y+(source.height-target.height)/2;
     const scale=Math.min(.96,source.width/target.width,source.height/target.height);
     preview.animate({transform:['translate('+dx+'px,'+dy+'px) scale('+scale+')','none'],opacity:[.45,1]},
-      {duration:390,easing:'cubic-bezier(.19,.8,.2,1)'});
+      {duration:285,easing:'cubic-bezier(.19,.8,.2,1)'});
   }));
   let drag:{id:number;x:number;y:number;dx:number;start:number}|undefined;
   let rewind:Animation|undefined;
@@ -232,8 +291,7 @@ const photos = [
   preview.addEventListener('click',e=>{if(e.target===preview) preview.close()});
 </script>
 <style>
-  .album{--plum:#31183f}
-  .album{overflow:clip;background:#29182f;color:var(--paper);padding-block:clamp(60px,6.8vw,124px)}
+  .album{--plum:#31183f;overflow:clip;background:#29182f;color:var(--paper);padding-block:clamp(50px,min(5vw,6.5svh),104px) clamp(60px,6.8vw,124px)}
   .topline,.controls,figcaption{display:flex;align-items:center;gap:20px}
   .topline{align-items:end;justify-content:space-between;margin-bottom:clamp(26px,3.1vw,55px)}
   .kicker,.kicker span{display:flex;align-items:center;gap:clamp(10px,1.25vw,18px)}
@@ -252,6 +310,9 @@ const photos = [
   i{margin:0 14px;font-style:normal;opacity:.5}
   .film{--size:calc((100% - var(--gap))/2);--gap:clamp(24px,3.2vw,62px);display:flex;gap:var(--gap);position:relative;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
   .film::-webkit-scrollbar{display:none}
+  .film[data-seeking]{scroll-snap-type:none}
+  .film[data-seeking] .photo{cursor:grabbing}
+  .photo{user-select:none}
   figure{flex:0 0 var(--size);scroll-snap-align:start;min-width:0}
   .photo{display:block;position:relative;width:100%;background:#dfd7c6;overflow:hidden;aspect-ratio:1.5;cursor:zoom-in}
   .photo picture{display:contents}
@@ -276,9 +337,23 @@ const photos = [
   figcaption .counter{color:#e7c489;font:italic 400 clamp(24px,2vw,36px)/1.25 var(--roman)}
   h3{font-size:clamp(26px,2.25vw,40px)}
   figcaption p{font-size:clamp(16px,1.2vw,21px);line-height:1.95;max-width:36em;color:#dcd2dd;margin-top:.8em}
-  .album-foot{display:flex;gap:5vw;align-items:center;margin-top:clamp(22px,2.8vw,50px)}
-  .track{flex:1;position:relative;height:1px;background:#fff3}
-  .track i{position:absolute;inset:0;background:#f2d19b;opacity:1;margin:0;transform-origin:left;transform:scaleX(var(--read,.4));transition:transform .52s var(--ease)}
+  .album-foot{display:flex;gap:4vw;align-items:center;margin-top:clamp(22px,2.8vw,50px)}
+  .album-foot::before{content:'';flex:1;height:1px;background:#e6c99444}
+  .track{
+    --visible:2; --frame:calc(100% / var(--frames) * var(--visible)); --gold:#f2d19b;
+    position:relative; display:grid; grid-template-columns:repeat(var(--frames),1fr);
+    flex:1; max-width:36%; align-items:center; height:50px; margin:0 0 6px;
+    border-block:1px solid #e6c99440; color:#f4e4ce; text-align:center;
+    font:italic clamp(14px,1.1vw,19px) var(--roman); font-variant-numeric:tabular-nums
+  }
+  .track::before,.track::after { content:'';position:absolute;inset-inline:0;height:4px;opacity:.52;
+    background:linear-gradient(90deg,transparent 35%,var(--gold) 35% 65%,transparent 65%) left / calc(100% / var(--frames) / 6) 100% repeat-x }
+  .track::before{top:3px}.track::after{bottom:3px}
+  .track input{position:absolute;inset:0;appearance:none;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y pinch-zoom;background:transparent}
+  .track input::-webkit-slider-thumb{appearance:none;width:var(--frame);height:50px;background:#e6c99427;border:1px solid var(--gold);border-radius:1px}
+  .track input::-moz-range-thumb{box-sizing:border-box;width:var(--frame);height:50px;background:#e6c99427;border:1px solid var(--gold);border-radius:1px}
+  .track input:active::-webkit-slider-thumb{background:#e6c99442}
+  .track input:active::-moz-range-thumb{background:#e6c99442}
   .text-link{color:#ecd3a9}
   @media(max-width:760px){
     .album{padding-block:clamp(32px,6svh,65px)}.film{--size:100%;--gap:16px}
@@ -286,7 +361,7 @@ const photos = [
     .count{position:absolute;right:0;top:0;font:italic 15px/1.25 var(--roman);color:#e6c994;margin:0}
     .count i{margin:0 7px}
     .controls{margin:0;gap:6px}.controls button{width:44px}
-    .topline{gap:4px;align-items:flex-end;position:relative;margin-bottom:20px}.kicker{font-size:13px;position:absolute;top:0;white-space:nowrap}
+    .topline{gap:4px;align-items:flex-end;position:relative;margin-bottom:20px;flex-wrap:wrap}.kicker{font-size:13px;position:absolute;top:0;white-space:nowrap}
     .topline>div:first-child{padding-top:34px}
     .photo{aspect-ratio:1.32;max-height:40svh}
     figure:last-of-type img{object-position:50% 35%}
@@ -296,15 +371,7 @@ const photos = [
     h3{font-size:clamp(22px,6.4vw,29px)}
     figcaption p{font-size:16px;line-height:1.8;margin-top:.6em;text-wrap:pretty}
     .album-foot{margin-top:12px}
-    .track i{transform:scaleX(var(--read,.2))}
-    @supports (animation-timeline:scroll()) and (timeline-scope:--film) {
-      @media(prefers-reduced-motion:no-preference){
-        .album{timeline-scope:--film}
-        .film{scroll-timeline:--film x}
-        .track i{transition:none;animation:film-progress linear both;animation-timeline:--film}
-        @keyframes film-progress{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
-      }
-    }
+    .track{--visible:1;order:1;flex:0 0 100%;max-width:none;margin:12px 0 0}
     dialog{width:94vw}
     .preview-photo{display:grid;align-items:center;height:min(62svh,112vw)}
     .preview-photo :global(img){height:100%;width:100%;min-height:0;max-height:min(62svh,112vw)}
@@ -317,11 +384,20 @@ const photos = [
     .kicker span::before{width:14px}
   }
   @media(min-width:550px) and (max-width:760px) and (max-height:520px) {
+    .topline{flex-wrap:nowrap}
+    .topline>div:first-child{padding-top:0}
+    .track{order:initial;max-width:36%;flex:1;margin:0}
+    .count{display:none}
     .film figure{display:grid;grid-template-columns:1fr 1fr;gap:22px}
     .photo{max-height:unset}
     figcaption{margin:0}
   }
   @media(max-width:960px) and (max-height:520px) and (orientation:landscape) {
+    .album{padding-top:16px}
+    .topline{gap:12px;margin-bottom:12px;align-items:center}
+    .topline .controls,.track{margin-bottom:0}
+    .kicker{display:none}
+    h2{font-size:clamp(24px,3.6vw,30px)}
     dialog{width:94vw}
     .preview-photo{height:calc(95dvh - 80px);touch-action:pinch-zoom}
     .preview-photo :global(img){max-height:calc(95dvh - 80px)}

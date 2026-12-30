@@ -4,7 +4,8 @@ import { promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { brotliCompress, gzip, constants } from 'node:zlib';
 import { promisify } from 'node:util';
-import { extname } from 'node:path';
+import { extname, posix } from 'node:path';
+import { parseSync } from 'vite';
 
 const compress = promisify(brotliCompress), deflate = promisify(gzip);
 const textTypes = {
@@ -22,6 +23,25 @@ const entries=[];
 // Resolve versions before hashing the HTML. Preloads, picture candidates and
 // inline CSS must point at exactly the same URL. Never edit Vite's hashed JS.
 const versions=new Map();
+// Hint only the small, unavoidable static imports of this page's entry scripts.
+// Do not traverse dynamic imports (search, WebGL, photos or document readers).
+const scripts=new Map();
+function preloadImports(html) {
+  const seen=new Set();
+  const hints=[];
+  function visit(path,entry=false) {
+    const source=scripts.get(path);
+    if(!source || seen.has(path) || (!entry && source.length>4096))return;
+    seen.add(path);
+    if(!entry) hints.push('<link rel="modulepreload" fetchpriority="low" href="'+path+'">');
+    for(const {moduleRequest} of parseSync(path,source).module.staticImports) {
+      if(moduleRequest.value.startsWith('./'))
+        visit(posix.join(posix.dirname(path),moduleRequest.value));
+    }
+  }
+  for(const [,path] of html.matchAll(/<script type="module" src="(\/_astro\/[\w.-]+\.js)"/g))visit(path,true);
+  return html.replace('</head>',hints.join('')+'</head>');
+}
 const files=(await fs.readdir('dist/client',{recursive:true})).map(file=>'/'+file.replaceAll('\\','/'));
 files.sort((a,b)=>Number(a.endsWith('.html'))-Number(b.endsWith('.html')) || a.localeCompare(b));
 let packed=0, raw=0, brBytes=0;
@@ -30,10 +50,11 @@ for(const key of files) {
   if(!(textTypes[ext] || binaryTypes[ext]) || key.includes('/.') || key.startsWith('/documents/') && ext!=='.webp') continue;
   let data=await fs.readFile('dist/client'+key);
   if(data.length>1500000) continue;
+  if(ext==='.js' && key.startsWith('/_astro/')) scripts.set(key,data.toString());
   if(ext==='.html'){
     const html=data.toString().replace(/\/(?:fonts|media|images|study)\/[\w.-]+\.(?:avif|webp|png|woff2)(?=["'\s),])/g,
       path=>versions.get(path) || path);
-    data=Buffer.from(html);
+    data=Buffer.from(preloadImports(html));
     await fs.writeFile('dist/client'+key,data);
   }
   const type=textTypes[ext] ? textTypes[ext]+'; charset=utf-8' : binaryTypes[ext];

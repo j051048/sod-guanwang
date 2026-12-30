@@ -17,6 +17,14 @@ try {
       await p.evaluate(()=>{
         performance.clearResourceTimings();
         document.querySelector('[data-guide]').addEventListener('pointerdown',()=>performance.mark('opening'),{once:true});
+        window.listReady=new Promise(resolve=>{
+          const observer=new MutationObserver(()=>{
+            if(!document.querySelector('[role="option"]'))return;
+            observer.disconnect();
+            requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(Math.round(performance.now()-performance.getEntriesByName('opening').at(-1).startTime))));
+          });
+          observer.observe(document.body,{childList:true,subtree:true});
+        });
         window.queryReady=new Promise(r=>{
           const focus=e=>{if(e.target.hasAttribute('cmdk-input')){
             document.removeEventListener('focusin',focus);
@@ -27,10 +35,12 @@ try {
       });
       await p.locator('[data-guide]').tap();await p.locator('[cmdk-input]').waitFor({timeout:6000});
       const visual=await p.evaluate(()=>Promise.race([window.queryReady,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Guide input did not receive focus')),6000))]));
+      await p.getByRole('option').first().waitFor({timeout:6000});
+      const listReady=await p.evaluate(()=>window.listReady);
       await wait(470);
       const res=await p.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.startsWith(location.origin)).map(e=>({path:new URL(e.name).pathname,bytes:e.transferSize})));
-      const bytes=res.reduce((t,r)=>t+r.bytes,0);console.log(state,visual,bytes);
-      samples.push({state,visual,bytes,res});
+      const bytes=res.reduce((t,r)=>t+r.bytes,0);console.log(state,visual,listReady,bytes);
+      samples.push({state,visual,listReady,bytes,res});
       await p.getByRole('button',{name:'关闭导览'}).tap();await wait(320);
     }
     await p.close();

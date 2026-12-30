@@ -118,7 +118,8 @@ test.describe('手机画册与导览',()=>{
     await page.locator('[data-guide]').tap();
     const dialog=page.getByRole('dialog');
     await expect(dialog).toBeInViewport({ratio:.99});
-    await expect(dialog.locator('img')).not.toHaveAttribute('src',/./);
+    await expect(dialog.getByRole('option')).toHaveCount(21);
+    await expect(dialog.locator('img')).toHaveCount(0);
     await dialog.getByRole('combobox').fill('礼品');
     await dialog.getByRole('option').tap();
     await expect(page).toHaveURL(/\/contact\?intent=gift$/);

@@ -21,7 +21,7 @@ const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边�
     <header class={styles.intro}>
       <span class={styles.kicker} lang="en">Contact</span>
       <h1 id="contact-title">商务合作</h1>
-      <p>从贵州台江出发，与您相遇。</p>
+      <p>渠道经销、企业礼赠与产品咨询</p>
       <svg viewBox="0 0 238 160" class={styles.stamp} aria-hidden="true">
         <defs>
           <path id="postage-name" d="M96 80a61 61 0 0 1 122 0"/>
@@ -59,7 +59,10 @@ const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边�
         {support !== business && <a href={'tel:' + support}>售后服务　{support}</a>}
       </div>
       <button type="button" class={styles.copy} data-copy-address hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g data-pages><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2" /></g>
+          <path data-check pathLength="1" d="m3 12 6 6L21 5"/>
+        </svg>
         <span aria-live="polite">复制通讯地址</span>
       </button>
     </address>
@@ -70,13 +73,19 @@ const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边�
   const copy = document.querySelector<HTMLButtonElement>('[data-copy-address]')!;
   const state = copy.querySelector('span')!;
   let timer:number;
+  let attempt=0;
   copy.hidden = false;
   copy.addEventListener('click',async () => {
+    const current=++attempt;
     clearTimeout(timer);
     try {
       await navigator.clipboard.writeText(postal.innerText.trim().replace(/\n+/g,'\n'));
+      if(current!==attempt)return;
       state.textContent = '通讯地址已复制';
+      copy.setAttribute('data-done','');
     } catch {
+      if(current!==attempt)return;
+      copy.removeAttribute('data-done');
       const range = document.createRange();
       range.selectNodeContents(postal);
       const selected = window.getSelection();
@@ -84,6 +93,9 @@ const address = '贵州省黔东南苗族侗族自治州台江县 320 国道边�
       selected?.addRange(range);
       state.textContent = '请手动复制地址';
     }
-    timer = window.setTimeout(() => state.textContent = '复制通讯地址',3200);
+    timer = window.setTimeout(() => {
+      state.textContent = '复制通讯地址';
+      copy.removeAttribute('data-done');
+    },3000);
   });
 </script>

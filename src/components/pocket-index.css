@@ -1,0 +1,9 @@
+.pocket [role=group] p{font:500 13px/1.5 var(--sans);letter-spacing:.14em;color:var(--muted);margin:1.35em 0 .45em}
+.pocket [role=option]:not([hidden]){
+  display:flex;align-items:center;gap:1em;min-height:48px;border-bottom:1px solid var(--line);
+  font-size:16px;letter-spacing:.045em;transition:background-color .14s;
+}
+.pocket [role=option]::before{content:attr(data-index);font:italic 15px var(--roman);color:var(--muted);min-width:2ch}
+.pocket [role=option]::after{content:'↗';margin-left:auto;opacity:.56;padding-right:6px}
+.pocket [role=option][aria-selected=true],.pocket [role=option]:active{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 18%,transparent));border-bottom-color:var(--gold)}
+.pocket [role=option][aria-selected=true]::after{opacity:1}

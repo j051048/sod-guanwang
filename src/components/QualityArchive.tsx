@@ -97,6 +97,40 @@ function Sheet({ selected, incoming }: { selected: Archive; incoming: boolean })
   </span>;
 }
 
+function CopyNumber({label, text}: {label:string; text:string}) {
+  const [status, setStatus] = useState('');
+  const value = useRef<HTMLSpanElement>(null);
+  useEffect(()=>{
+    if (!status) return;
+    const timeout = setTimeout(()=>setStatus(''), 1900);
+    return ()=>clearTimeout(timeout);
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('已复制');
+    } catch {
+      if (!value.current) return;
+      const range=document.createRange();
+      range.selectNodeContents(value.current);
+      const selection=window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      setStatus('请手动复制');
+    }
+  }
+  return <div className={s.identity}>
+    <span ref={value}>{text}</span>
+    <button type="button" onClick={copy} aria-label={'复制'+label} title={'复制'+label}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+        {status==='已复制' ? <path key="done" d="m4 12 5 5 11-11"/> :
+          <path d="M9 8h10v13H9zM5 16H4V3h11v2"/>}
+      </svg>
+    </button>
+    <span role="status">{status}</span>
+  </div>;
+}
+
 type Selection = { selected: Archive; direction?: 'forward' | 'back' };
 export default function QualityArchive({ children }: { children?: ReactNode }) {
   const [{ selected, direction }, setSelection] = useState<Selection>({ selected: 'license' });
@@ -181,8 +215,10 @@ export default function QualityArchive({ children }: { children?: ReactNode }) {
         return <section key={value} id={controls} role="tabpanel" aria-label={label}
           hidden={selected !== value} className={s.record}>
           <h2>{record.title}</h2>
-          <dl>{record.rows.map(([field, text]) =>
-            <div key={field}><dt>{field}</dt><dd>{text}</dd></div>)}</dl>
+          <dl>{record.rows.map(([field, text],i) =>
+            <div key={field}><dt>{field}</dt>
+              <dd>{i===0 ? <CopyNumber label={field} text={text}/> : text}</dd>
+            </div>)}</dl>
           <p>{record.note}</p>
           <div className={s.actions}>
             {record.file && <>

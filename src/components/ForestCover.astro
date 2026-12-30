@@ -36,7 +36,15 @@ const scenes = [
     {scenes.map(({label,english,title,description,cta,href},i)=>
       <div class="scene-copy" hidden={i!==0}>
         <p class="place"><i></i>{label}<span lang="en">{english}</span></p>
-        <h1>{title.map(line=><span class="mask"><span>{line}</span></span>)}</h1>
+        <h1>{title.map((line,row)=><span class="mask"><span>
+          {row===1 && <svg class="print" viewBox="0 0 108 74" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true">
+            <circle cx="29" cy="21" r="10" stroke="none" fill="currentColor"/>
+            <path pathLength="1" d="M2 51q10-4 19-14l6-2 9 5 7-3 8-10 4-1 7-11 6 6 12 6 8 11 16 6"/>
+            <path pathLength="1" d="M3 55c17-3 15-14 28-11s17-1 25-14l6-7 9 8 8 4 7 9 17 5"/>
+            <path pathLength="1" d="M1 59q11-1 23-9l13-1c15 6 25-19 30-13s24 16 35 17M8 62q17-8 28-7c24 2 36-25 52-14l18 10M21 65c25-10 29 6 57-15q13-9 24-3"/>
+            <path pathLength="1" d="M36 66c22-2 21 6 42-9q12-10 25 1M57 68q10 2 27-9l14 2M79 67l11-3"/>
+          </svg>}{line}
+        </span></span>)}</h1>
         <p class="description">{description.map(line=><span>{line}</span>)}</p>
         <a class="explore" href={href}>{cta}
           <svg viewBox="0 0 28 20" width="28" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 10h25M18 2l8 8-8 8"/></svg>
@@ -135,7 +143,14 @@ const scenes = [
   .place span{font:400 .8em/1.4 var(--roman);letter-spacing:.21em}
   h1{margin:.245em 0 .24em;font:480 clamp(78px,min(7.75vw,12.65svh),162px)/1.14 var(--serif);letter-spacing:.055em}
   .mask{display:block;overflow:clip;padding:.08em .05em .1em 0;margin:-.08em 0 -.1em -.025em}
-  .mask span{display:block;width:fit-content}
+  .mask span{display:flex;width:max-content;align-items:center}
+  .print{width:.9em;margin-right:.16em;color:#f4d59c}
+  @media(prefers-reduced-motion:no-preference){
+    .print path{stroke-dasharray:1;animation:ink .9s .24s var(--ease) backwards}
+    .print circle{animation:dawn .76s .21s var(--ease) backwards}
+    @keyframes ink{from{stroke-dashoffset:1}}
+    @keyframes dawn{from{transform:translateY(18px);opacity:0}}
+  }
   .description{font-size:clamp(16px,1.25vw,24px);line-height:1.8;letter-spacing:.055em;font-weight:400}
   .explore{display:inline-flex;align-items:center;gap:2.3em;background:#faf2dc;color:#241729;border-radius:100px;font-size:clamp(16px,1.14vw,21px);font-weight:550;letter-spacing:.055em;line-height:1.3;padding:1.06em 1.7em;margin-top:clamp(24px,4.45svh,56px);text-shadow:none;transition:background .34s}
   .explore svg{transition:transform .45s var(--ease)}
@@ -310,43 +325,45 @@ const scenes = [
     .scene-copy p,.scene-copy .explore{animation-duration:.36s;animation-delay:0s}
     .cover[data-sliding] .light i{animation-play-state:paused}
   }
-  .stills{position:relative;display:flex;--size:clamp(48px,4.4vw,72px);--rim:3px;touch-action:pan-y pinch-zoom;user-select:none}
-  .stills button{display:grid;place-items:center;position:relative;width:var(--size);height:var(--size);border-radius:50%;transition:scale .3s var(--ease)}
+  .stills{position:relative;display:flex;--size:clamp(58px,5.25vw,92px);--height:clamp(46px,3.7vw,60px);touch-action:pan-y pinch-zoom;user-select:none}
+  .stills button{display:grid;place-items:center;position:relative;width:var(--size);height:var(--height);border-radius:5px;transition:scale .15s var(--ease)}
   .stills button i{
-    width:76%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px #fff1c473;
-    background:#253427 url('/media/scenes.webp') calc(var(--slot)*50%) 50% / 300% 100% no-repeat;
-    opacity:.69;transition:opacity .3s,scale .46s var(--ease)
+    width:calc(100% - 10px);height:calc(100% - 8px);border-radius:3px;box-shadow:inset 0 0 0 1px #fff1c447;
+    background:#253427 url('/media/scenes.webp') calc(var(--slot)*50%) 51% / 300% auto no-repeat;
+    opacity:.7;transition:opacity .18s,scale .25s var(--ease)
   }
   .stills button[aria-pressed=true] i{opacity:1}
   .stills::after{
-    content:'';position:absolute;inset:var(--rim) auto var(--rim) var(--rim);aspect-ratio:1;border-radius:50%;
-    border:1px solid #f9d397;box-shadow:0 0 14px #f2ca8038;pointer-events:none;
-    transform:translateX(calc(var(--size) * var(--cursor,var(--page))));transition:transform .48s var(--ease)
+    content:'';position:absolute;inset:0 auto 0 1px;width:calc(var(--size) - 2px);border-radius:6px;
+    border:1px solid #f9d397;box-shadow:0 0 12px #f2ca8024;pointer-events:none;
+    transform:translateX(calc(var(--size) * var(--cursor,var(--page))));transition:transform .3s var(--ease)
   }
   .stills[data-scrub]::after,.cover[data-sliding] .stills::after{transition:none}
   .stills[data-scrub] button{cursor:grabbing}
   .stills span{position:absolute;bottom:105%;color:#ffdfa4;font-size:13px;text-shadow:0 1px 4px #111;letter-spacing:.12em;opacity:0;transform:translateY(4px);transition:opacity .22s,transform .32s var(--ease);pointer-events:none}
   @media(hover:hover) and (min-width:961px){
-    .stills button:is(:hover,:focus-visible) i{opacity:1;scale:1.08}
+    .stills button:is(:hover,:focus-visible) i{opacity:1;scale:1.035}
     .stills button:is(:hover,:focus-visible) span{opacity:1;transform:none}
   }
   @media(min-aspect-ratio:9/10) and (min-width:961px){
-    .counter{gap:.65em;margin-left:.5em}
-    .counter i{width:clamp(36px,4vw,82px)}
+    .counter{gap:.55em;margin-left:0}
+    .counter i{width:clamp(34px,3vw,68px)}
   }
-  @media(max-width:1100px){
+  @media(max-width:1240px){
     .counter{display:none}
   }
   @media(max-aspect-ratio:9/10) and (max-width:680px){
-    .controls{gap:clamp(2px,1vw,7px)}
+    .controls{gap:2px;inset-inline:clamp(4px,calc(12vw - 34px),6.5vw)}
+    .caption{left:calc(var(--inset) - clamp(4px,calc(12vw - 34px),6.5vw))}
     .pager{gap:clamp(0px,calc(10vw - 36px),8px)}
-    .stills{--size:clamp(31px,calc(25vw - 49px),50px);--rim:2px}
-    .stills button{height:max(var(--size),44px)}
-    .stills::after{bottom:auto;width:calc(var(--size) - 2 * var(--rim));top:calc(50% - var(--size) / 2 + var(--rim))}
+    .stills{--size:clamp(43px,calc(17vw - 13px),70px);--height:44px}
+    .stills button i{background-size:300% 100%;height:32px}
+    .stills::after{inset-block:2px}
     .down span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   }
   @media(max-width:780px) and (min-aspect-ratio:9/10){
-    .stills{--size:44px}
+    .stills{--size:44px;--height:44px}
+    .stills button i{background-size:300% 100%}
     .pager{gap:4px}
     .down span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   }
@@ -354,5 +371,11 @@ const scenes = [
     .stills{display:none}
     .caption{display:none}
   }
+  .pager [data-direction]{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none}
+  .pager [data-direction] svg{width:27px}
+  .pager [data-direction]:hover{background:#fdf1ce1c;color:#f9dcaa}
+  .pager [data-direction]:active{background:#fdf1ce38;scale:.9;transition-duration:.12s}
+  @media(max-width:1100px) and (min-aspect-ratio:9/10){.print{width:.69em}.description{text-wrap:balance}}
+  @media(max-height:460px) and (orientation:landscape){.print{width:.74em}}
   @media(scripting:none){.pager{display:none}.controls{justify-content:flex-end}}
 </style>

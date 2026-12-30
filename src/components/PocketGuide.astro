@@ -1,0 +1,47 @@
+<template id="pocket-guide">
+  <dialog class="pocket" aria-labelledby="guide-heading">
+    <div class="top">
+      <h2 id="guide-heading">站内导览</h2>
+      <button type="button" data-dismiss aria-label="关闭导览">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
+    </div>
+    <div class="find">
+      <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input autofocus role="combobox" cmdk-input aria-label="站内导览" aria-expanded="true" aria-autocomplete="list" aria-controls="guide-list" placeholder="搜索原料、检测报告、商务合作…" enterkeyhint="go" autocomplete="off"/>
+      <button type="button" data-clear hidden>清空</button>
+    </div>
+    <div role="listbox" id="guide-list" aria-label="匹配的章节" aria-busy="true"></div>
+    <p role="status">正在打开目录…</p>
+  </dialog>
+</template>
+<style>
+  .pocket{
+    --edge:clamp(18px,5.5vw,32px);position:fixed;inset:auto 0 0;
+    width:min(100%,580px);max-width:none;height:min(88dvh,var(--vh,100dvh),750px);max-height:none;
+    margin:0 auto;padding:0 var(--edge) env(safe-area-inset-bottom);overflow:hidden;
+    color:var(--plum);background:var(--surface);border:none;border-radius:22px 22px 0 0
+  }
+  .pocket[open]{display:flex;flex-direction:column;animation:lift .24s var(--ease)}
+  .pocket::backdrop{background:#090f17ac}
+  @keyframes lift{from{transform:translateY(32px);opacity:.5}}
+  .top,.find{display:flex;align-items:center;flex:none;justify-content:space-between}
+  .top{padding-top:14px}
+  .top h2{font-size:26px;letter-spacing:.05em}
+  .top button{display:grid;place-items:center;margin-right:-10px}
+  .pocket button{height:44px;min-width:44px;font-size:14px}
+  .find{gap:10px;border-bottom:1px solid var(--gold);margin-top:6px}
+  .find input{flex:1;width:0;height:50px;outline:none;background:none;color:var(--ink);font-size:16px;border:none;padding:0}
+  .find:focus-within{box-shadow:0 1px var(--gold)}
+  .find input::placeholder{color:var(--muted)}
+  .pocket p{color:var(--muted);padding-top:24px;font-size:15px}
+  .pocket [role=listbox]{overflow:auto;overscroll-behavior:contain;scroll-padding-block:15px;scrollbar-width:thin}
+  .pocket [role=listbox]:not(:empty){padding-bottom:28px}
+  @media(max-height:540px){
+    .pocket{height:var(--vh,100dvh);border-radius:0}
+    .top{padding-top:0}
+    .top h2{font-size:20px}
+    .find{margin-top:0}
+    .find input{height:44px}
+  }
+</style>

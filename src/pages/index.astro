@@ -3,13 +3,7 @@ import ResponsivePhoto from '../components/ResponsivePhoto.astro';
 import Layout from '../layouts/Layout.astro';
 import Journey from '../components/Journey.astro';
 import ForestCover from '../components/ForestCover.astro';
-const archive = [
-  ['license','食品生产许可','2023 — 2028'],
-  ['business','营业执照副本','2016'],
-  ['artwork','作品登记证书','2022'],
-  ['report','送检样品报告','2024'],
-  ['standard','执行标准引用','Q/SX 0002 S-2024'],
-];
+import ArchiveIndex from '../components/ArchiveIndex.astro';
 ---
 <Layout home title="圣果酶原液" image="/images/forest-bottle.webp?v=sgm" description="来自贵州台江的植物 SOD 发酵饮品。随圣心生物走近刺梨、猕猴桃、杨梅与桑椹，了解圣果酶原液的陶坛发酵工艺、品质档案与合作方式。">
   <ForestCover />
@@ -29,17 +23,7 @@ const archive = [
       <img class="script" src="/images/inscription.webp" alt="圣果酶命名手稿局部" loading="lazy"/>
     </div>
   </section>
-  <section class="records wrap">
-    <div class="editorial">
-      <p class="label" lang="en">THE ARCHIVE</p>
-      <h2>品质档案</h2>
-      <p>查阅生产许可、企业证照与送检报告，放大原图核对编号和日期。</p>
-      <a href="/quality" class="text-link">进入档案室</a>
-    </div>
-    <nav aria-label="品质档案目录">
-      {archive.map(([key,title,year])=><a class="text-link" href={'/quality?tab='+key}>{title}<span>{year}</span></a>)}
-    </nav>
-  </section>
+  <ArchiveIndex />
   <section class="connect">
     <ResponsivePhoto name="mountain">
       <img src="/images/mountain.webp" alt="" loading="lazy" decoding="async" />
@@ -52,27 +36,21 @@ const archive = [
   </section>
 </Layout>
 <style>
-  .company,.records{padding-block:clamp(84px,10vw,185px);display:grid;grid-template-columns:1fr 1.42fr;gap:10%;align-items:center}
+  .company{padding-block:clamp(84px,10vw,185px);display:grid;grid-template-columns:1fr 1.42fr;gap:10%;align-items:center}
   .photo{position:relative;padding-bottom:9%}
   .photo picture{overflow:hidden;display:block}
   .photo picture img{width:100%;height:auto;aspect-ratio:1.37;object-fit:cover}
-  .photo .script{position:absolute;left:-10%;bottom:0;width:48%;border:10px solid var(--paper)}
+  .photo .script{position:absolute;left:-10%;bottom:0;width:48%;border:10px solid var(--surface)}
   h2{font-size:clamp(42px,4.8vw,94px);color:var(--plum);line-height:1.3;font-weight:510}
-  .label{display:flex;align-items:center;gap:16px;font:400 clamp(13px,1.05vw,18px)/1.25 var(--roman);letter-spacing:.22em;color:#885e2d;margin-bottom:1.8em}
+  .label{display:flex;align-items:center;gap:16px;font:400 clamp(13px,1.05vw,18px)/1.25 var(--roman);letter-spacing:.22em;color:var(--bronze);margin-bottom:1.8em}
   .label::before{content:'';display:block;width:54px;height:1px;background:currentColor}
   .editorial p:not(.label),.connect p{font-size:clamp(17px,1.3vw,22px);line-height:2;max-width:24em;color:var(--muted);margin:1.6em 0 2em}
-  .records{position:relative;grid-template-columns:1fr 1.2fr;align-items:start;padding-top:clamp(74px,8vw,132px)}
-  .records::before{content:'';position:absolute;top:0;inset-inline:var(--gutter);height:1px;background:var(--line)}
-  .records nav{display:grid}
-  .records nav a{font-family:var(--serif);font-size:clamp(22px,1.8vw,31px);padding:18px 0;border-color:var(--line);transition:color .25s,padding .42s var(--ease);gap:1em}
-  .records nav span{margin-left:auto;font:400 clamp(14px,1.05vw,19px) var(--roman);color:#845c2d;letter-spacing:.055em}
-  @media(hover:hover){.records nav a:hover{color:#864d1a;padding-inline:12px}}
   .connect{position:relative;overflow:hidden;isolation:isolate;text-align:center;background:#173433;color:var(--paper);padding-block:clamp(105px,10vw,183px)}
   .connect img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;opacity:.48;z-index:-2}
   .connect::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#05222e40,#061b1c6e 55%,#24132e);z-index:-1}
   .connect h2{color:inherit}
   .connect p{margin-inline:auto;color:var(--paper)}
-  .connect .cta{background:var(--paper);color:var(--plum)}
+  .connect .cta{background:var(--paper);color:#31183f}
   .connect .cta:hover{background:#f5d99f}
   @supports(animation-timeline:view()){
     @media(prefers-reduced-motion:no-preference){
@@ -83,7 +61,7 @@ const archive = [
   /* Keep the cover's initial layout small. Reserve the measured mobile
      content heights, then let the browser remember actual sizes on scroll. */
   @media screen and (max-width:760px){
-    :global(#orchard),:global(#cellar),:global(#origins),.company,.records,.connect,:global(.site-foot){content-visibility:auto}
+    :global(#orchard),:global(#cellar),:global(#origins),.company,.connect,:global(.site-foot){content-visibility:auto}
     :global(#orchard){contain-intrinsic-block-size:auto calc(380px + min(85vw,39svh,480px))}
     :global(#cellar){contain-intrinsic-block-size:auto max(484px,100svh - var(--header))}
     :global(#origins){contain-intrinsic-block-size:auto min(940px,calc(416px + 80vw))}
@@ -99,17 +77,13 @@ const archive = [
     :global(#cellar),:global(#origins){contain-intrinsic-block-size:auto calc(100svh - var(--header))}
   }
   @media(max-width:760px){
-    .company,.records{grid-template-columns:1fr;gap:clamp(24px,4.5svh,36px);padding-block:clamp(42px,7svh,72px)}
+    .company{grid-template-columns:1fr;gap:clamp(24px,4.5svh,36px);padding-block:clamp(42px,7svh,72px)}
     .photo{order:-1;margin-left:7%}.photo .script{border-width:6px}
     .editorial h2{font-size:clamp(32px,9.4vw,42px)}
     .label{margin-bottom:1.25em}
     .editorial p:not(.label){font-size:16px;margin:1.1em 0;line-height:1.85;text-wrap:balance}
     .editorial a{min-height:44px}
     .company{contain-intrinsic-block-size:auto calc(330px + 70vw)}
-    .records{contain-intrinsic-block-size:auto min(680px,calc(447px + 44vw))}
-    .records nav a:active{background:linear-gradient(90deg,#ac86471c,transparent)}
-    .records nav a{font-size:clamp(18px,4.9vw,23px);gap:.5em}
-    .records nav span{font-size:12px;letter-spacing:.01em}
     .connect h2{font-size:clamp(33px,9.8vw,46px)}.connect p{font-size:15px}
   }
 </style>

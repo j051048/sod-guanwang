@@ -1,6 +1,22 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('产品页的小模块并行请求，不提前加载导览、阅读器和第二套贴图',async({page})=>{
+  await page.goto('/product',{waitUntil:'networkidle'});
+  const {hints,loaded}=await page.evaluate(()=>({
+    hints:[...document.querySelectorAll<HTMLLinkElement>('link[rel=modulepreload]')].map(link=>link.href),
+    loaded:performance.getEntriesByType('resource').map(entry=>entry.name),
+  }));
+  expect(hints.length).toBeGreaterThan(0);
+  expect(new Set(hints).size).toBe(hints.length);
+  for(const href of hints){
+    expect(href).not.toMatch(/SiteGuide|pocket-guide|guide-index|bottleScene|readerZoom|\.webp/);
+    expect(loaded.filter(name=>name===href)).toHaveLength(1);
+  }
+  expect(loaded.join(' ')).not.toMatch(/SiteGuide|pocket-guide|guide-index|readerZoom/);
+  expect(loaded.filter(name=>name.includes('/foil')).length).toBeLessThanOrEqual(1);
+});
+
 test('首页与深层链接按请求协商压缩，内容与构建文件一致，复访返回 304',async({request})=>{
   const expected=await readFile('dist/client/product/index.html');
   for(const [accept,encoding] of [['br, gzip','br'],['br;q=0, gzip','gzip'],['identity',''],['br;q=.1,gzip;q=.9','gzip']]){

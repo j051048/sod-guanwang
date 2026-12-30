@@ -5,6 +5,12 @@ import Journey from '../components/Journey.astro';
 import MountainLines from '../components/MountainLines.astro';
 ---
 <Layout title="原料与工艺" description="从贵州台江的山林走进陶坛长廊。了解圣果酶原液的果蔬原料，以及从挑选、发酵、窖藏到灌装质检的过程。" image="/images/cellar.webp">
+  <Fragment slot="head">
+    {['vats','harvest'].map(name=><>
+      <link rel="preload" as="image" href={`/media/${name}-sm.avif`} type="image/avif" media="(max-width:780px)" fetchpriority="high" />
+      <link rel="preload" as="image" href={`/media/${name}.avif`} type="image/avif" media="(width > 780px)" fetchpriority="high" />
+    </>)}
+  </Fragment>
   <header class="cover">
     <div class="hills"><MountainLines /></div>
     <div class="cover-inner wrap">
@@ -43,9 +49,9 @@ import MountainLines from '../components/MountainLines.astro';
           <input type="range" min="0" max="100" step="1" value="55" aria-label="拖动对照山地采摘和陶坛窖藏" />
         </div>
         <figcaption>
-          <span>山地采摘</span>
-          <span class="hint"><span>左右拖动</span><span data-split aria-hidden="true"></span></span>
-          <span>陶坛窖藏</span>
+          <button type="button" data-view="100" disabled>山地采摘</button>
+          <button type="button" class="hint" data-view="55" aria-label="恢复双图对照" disabled><span>左右拖动</span><span data-split aria-hidden="true"></span></button>
+          <button type="button" data-view="0" disabled>陶坛窖藏</button>
         </figcaption>
       </figure>
 
@@ -79,12 +85,14 @@ import MountainLines from '../components/MountainLines.astro';
 </Layout>
 
 <script>
+  import { enablePostDragTap } from '../components/touch-activation';
   const dial = document.querySelector<HTMLElement>('[data-dial]')!;
   const slider = dial.querySelector('input')!;
   const split = document.querySelector<HTMLElement>('[data-split]')!;
   const grip = dial.querySelector<HTMLElement>('.grip')!;
   let pointer: { id:number; x:number; y:number; left:number; width:number; offset:number; dragging:boolean } | undefined;
   let frame=0, clientX=0, reported=-1;
+  const views = document.querySelectorAll<HTMLButtonElement>('.folio [data-view]');
   function paint(amount:number) {
     const value=Math.max(0,Math.min(100,amount));
     dial.style.setProperty('--craft-split', value+'%');
@@ -92,13 +100,26 @@ import MountainLines from '../components/MountainLines.astro';
     const percent=Math.round(value);
     if(reported===percent) return;
     reported=percent;
+    for (const button of views) {
+      if (button.dataset.view!=='55') button.setAttribute('aria-pressed',String(percent===Number(button.dataset.view)));
+    }
     slider.valueAsNumber=percent;
-    split.textContent=percent+' / '+(100-percent);
+    split.textContent=percent===0||percent===100?'恢复对照':percent+' / '+(100-percent);
     slider.setAttribute('aria-valuetext','山地采摘 '+percent+'%，陶坛窖藏 '+(100-percent)+'%');
   }
   paint(slider.valueAsNumber);
   dial.classList.add('ready');
+  views.forEach(button=>{
+    enablePostDragTap(button);
+    button.disabled=false;
+    button.onclick=()=>{
+      release();
+      dial.classList.add('engaged','turning');
+      paint(Number(button.dataset.view));
+    };
+  });
   slider.addEventListener('input',()=>{
+    dial.classList.remove('turning');
     if(pointer) {
       slider.valueAsNumber=reported;
       return;
@@ -111,6 +132,11 @@ import MountainLines from '../components/MountainLines.astro';
     // The grip extends outside the photo at both ends of the range.
     if(event.target!==slider && !grip.contains(event.target as Node)) return;
     event.preventDefault();
+    if(dial.classList.contains('turning')) {
+      const ratio=(grip.getBoundingClientRect().left+grip.offsetWidth/2-slider.getBoundingClientRect().left)/slider.getBoundingClientRect().width;
+      dial.classList.remove('turning');
+      paint(ratio*100);
+    }
     const box=slider.getBoundingClientRect();
     const handle=grip.getBoundingClientRect();
     const delta=event.clientX-handle.left-handle.width/2;
@@ -277,7 +303,16 @@ import MountainLines from '../components/MountainLines.astro';
     letter-spacing:.14em;
     font-weight:450;
   }
+  figcaption button { position:relative; color:inherit; background:none; border:0; padding:0; letter-spacing:inherit; font:inherit; cursor:pointer; }
+  figcaption button::after { content:''; position:absolute; inset:calc(50% - 22px) 0; }
+  figcaption button:not(.hint):enabled { text-decoration:underline; text-decoration-color:#efca8a75; text-underline-offset:.44em; }
+  figcaption button[aria-pressed=true] { color:var(--metal); }
+  @media(prefers-reduced-motion:no-preference) {
+    .dial.turning :is(.carrier,.day,.day img) { transition:transform .28s var(--ease); }
+  }
   .hint { display:none; gap:1em; align-items:center; color:var(--metal); font-size:.88em; }
+  .hint::after { position:static; }
+  .hint span::after { content:''; position:absolute; inset:calc(50% - 22px) 0; }
   .dial.ready + figcaption .hint { display:inline-grid; grid-template-columns:auto 4.8em auto; }
   .hint span { grid-area:1/2; }
   .hint [data-split] { font-variant-numeric:tabular-nums; letter-spacing:.05em; opacity:0; font-size:1.1em; }
@@ -401,4 +436,6 @@ import MountainLines from '../components/MountainLines.astro';
     .day img{transform-origin:100% 46%;transform:translateX(calc(100% - var(--craft-split))) scale(1.13)}
     .night{object-position:36% center}
   }
+  .dial.ready + figcaption:has([aria-pressed=true]) .hint span { opacity:0; }
+  .dial.ready + figcaption:has([aria-pressed=true]) .hint [data-split] { opacity:1; font-size:1em; }
 </style>

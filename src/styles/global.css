@@ -1,6 +1,7 @@
 @font-face{font-family:SXSerif;src:url('/fonts/shengxin-serif.woff2') format('woff2');font-style:normal;font-weight:400 550;font-display:swap}
 @font-face{font-family:SXSans;src:url('/fonts/shengxin-sans.woff2') format('woff2');font-weight:350 800;font-display:swap}
 :root{
+  --bronze:#805625;--press:125ms;--glide:235ms;
   --plum:#31183f; --paper:#f8f5ef; --surface:var(--paper); --ink:#261f2b; --muted:#605966; --gold:#b48a55;
   --serif:"SXSerif","Noto Serif SC","Songti SC","STSong","SimSun",serif;
   --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","SXSans",sans-serif;
@@ -13,6 +14,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:var(--header);-webkit-text-size-adjust:100%;background:var(--surface)}
 html[data-theme=night]{
+  --bronze:#e9c484;
   color-scheme:dark;--surface:#191521;--ink:#f8f2e6;--plum:#f2dbad;--line:#554557;--muted:#cac2cc;--gold:#dfb976;
   --aui-focus:#ecc786;--aui-on-primary:#291c28;--aui-surface:#2b2431;--aui-border:var(--line);--aui-border-strong:#948597
 }
@@ -45,8 +47,13 @@ button:disabled{cursor:default}
 .site-header.overlay:not(.scrolled)::after{position:absolute;bottom:0;inset-inline:var(--gutter);content:'';height:1px;background:linear-gradient(90deg,#f8f5ef44,#f8f5ef27)}
 .site-header.scrolled{background:var(--surface);box-shadow:0 1px #31183f1a}
 .head-tools{display:flex;gap:2px;margin-right:clamp(10px,1.5vw,26px)}
+@media(min-width:1120px){
+  .head-tools{margin-left:auto}
+  .head-inner{position:relative}
+  .head-inner .main-nav{position:absolute;left:50%;translate:-50% 0}
+}
 .head-tools button{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:scale .3s var(--ease),background-color .28s}
-.head-tools button:active{scale:.88}
+.head-tools button:active{scale:.93;transition-duration:var(--press)}
 @media(hover:hover){.head-tools button:hover{background-color:color-mix(in srgb,currentColor 11%,transparent)}}
 [data-guide][aria-busy] svg{animation:looking 1s .15s linear infinite}
 @keyframes looking{to{transform:rotate(360deg)}}
@@ -85,6 +92,7 @@ html[data-theme=night] #site-menu nav :is(a[aria-current],a small){color:var(--g
 @media(prefers-reduced-motion:no-preference){
   .cta,.explore,.head-contact{transition:background-color .28s,color .25s,scale .28s var(--ease)}
   .head-contact,.cta,.explore{position:relative;isolation:isolate}
+  :is(.head-contact,.cta,.explore):active{transition-duration:var(--press)}
   :is(.head-contact,.cta,.explore,[data-direction],[data-magnify])::before{
     content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse 65% 180% at var(--hot-x,50%) var(--hot-y,0%),#fff9db4d,transparent);
@@ -111,6 +119,20 @@ html[data-theme=night] #site-menu nav :is(a[aria-current],a small){color:var(--g
 #site-menu nav a::after{margin-left:auto}
 #site-menu nav a[aria-current]{color:#865d2a}
 #site-menu[open] nav a{animation:arrive .32s calc(var(--order) * 24ms) var(--ease) backwards}
+#site-menu[open] .menu-land{
+  display:flex;align-items:end;justify-content:space-between;
+  padding:0 var(--gutter) 20px;color:#fff9ea;letter-spacing:.15em;
+  height:clamp(108px,21svh,226px);font:500 18px var(--serif);
+  background:linear-gradient(0deg,#120c21aa,transparent 96%),url('/images/clouds-medium.webp') 50% 50% / cover
+}
+.menu-land small{font:12px var(--roman);letter-spacing:.13em}
+@media(max-height:675px){#site-menu[open] .menu-land{display:none}}
+@media(min-width:961px){#site-menu nav{display:grid;grid-template-columns:1fr 1fr;column-gap:6vw}}
+@media(prefers-reduced-motion:no-preference){
+  .menu-btn span{transition:transform var(--glide) var(--ease)}
+  .menu-btn:not(.close-menu):active span:first-child{transform:translateY(2px)}
+  .menu-btn:not(.close-menu):active span:last-child{transform:translateY(-2px)}
+}
 .site-foot{background:#24132e;color:var(--paper);padding:clamp(60px,7vw,120px) 0 26px}
 .foot-emblem{display:flex;align-items:center;justify-content:space-between;font:400 min(9.3vw,167px)/1.14 var(--serif);letter-spacing:.025em;color:#ebd2ad;padding-inline:var(--gutter);max-width:1820px;margin:0 auto clamp(45px,6vw,106px)}
 .foot-emblem svg{width:.53em;transition:rotate 1s var(--ease)}
