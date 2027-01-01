@@ -61,7 +61,7 @@ const scenes = [
         ))}
       </div>
       <button aria-label="下一个场景" data-direction="1"><svg viewBox="0 0 26 18" width="23" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 9h23m-8-8 8 8-8 8"/></svg></button>
-      <div class="counter" aria-hidden="true"><span>01</span><i></i>03</div>
+      <div class="counter" aria-hidden="true"><span class="counter__no" data-value="01">01</span><i></i>03</div>
     </div>
     <a class="down" href="#orchard"><span>从刺梨开始</span><svg viewBox="0 0 17 25" width="16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M8.5 1v22M1 16l7.5 7.5L16 16"/></svg></a>
     <div class="legend">
@@ -130,7 +130,7 @@ const scenes = [
   .landscape::after{content:'';z-index:3;background:linear-gradient(180deg,#041415aa,transparent 22%,transparent 73%,#030e12b8),linear-gradient(90deg,#05141652 0%,#06111312 52%,transparent 76%)}
   .light{z-index:4}
   @media(max-width:640px){.light i:nth-child(even){display:none}}
-  @media(prefers-reduced-motion:reduce){.light{display:none}}
+  @media(prefers-reduced-motion:reduce){.light{display:none}:global(.odo__roll){transition:none}}
   .light i{width:2px;height:2px;position:absolute;top:var(--y);left:var(--x);background:#ffe2a6;border-radius:100%;box-shadow:0 0 5px 1px #ebbf6d;animation:glow var(--t) var(--delay) infinite linear}
   @keyframes glow{0%,100%{opacity:0}0%{transform:translate(0,12px)}42%{opacity:.63}100%{transform:translate(-32px,-61px)}}
   .cover-body{position:relative;margin:calc(var(--header)*.25) 0 0 var(--inset);width:50%;text-shadow:0 3px 18px #0513163d}
@@ -149,7 +149,7 @@ const scenes = [
     @keyframes dawn{from{transform:translateY(18px);opacity:0}}
   }
   .description{font-size:clamp(16px,1.25vw,24px);line-height:1.8;letter-spacing:.055em;font-weight:400}
-  .explore{display:inline-flex;align-items:center;gap:2.3em;background:#faf2dc;color:#241729;border-radius:100px;font-size:clamp(16px,1.14vw,21px);font-weight:550;letter-spacing:.055em;line-height:1.3;padding:1.06em 1.7em;margin-top:clamp(24px,4.45svh,56px);text-shadow:none;transition:background .34s}
+  .explore{display:inline-flex;align-items:center;gap:2.3em;background:#faf2dc;color:#241729;border-radius:100px;font-size:clamp(16px,1.14vw,21px);font-weight:550;letter-spacing:.055em;line-height:1.3;padding:1.06em 1.7em;margin-top:clamp(24px,4.45svh,56px);text-shadow:none;transition:background .34s,scale .28s var(--ease),color .25s}
   .explore svg{transition:transform .45s var(--ease)}
   .explore:hover{background:#f6d38e}
   .explore:hover svg{transform:translateX(6px)}
@@ -187,7 +187,10 @@ const scenes = [
   .loupe i{background:repeating-conic-gradient(#ffe7ad99 0 .42deg,transparent .55deg 6deg);mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 calc(100% - 7px),#000 calc(100% - 3px),transparent calc(100% - 2px))}
   @media(scripting:none){.pager,.inspect{display:none}}
   .counter{gap:1em;margin-left:1.15em;font:400 clamp(15px,1.15vw,22px)/1 var(--roman);font-variant-numeric:tabular-nums;color:#ffffffac}
-  .counter span{color:var(--paper);display:inline-grid;place-items:center;min-width:2ch}
+  .counter__no{color:var(--paper);display:inline-flex;align-items:center;justify-content:center;min-width:2ch;height:1em;overflow:hidden;line-height:1;font-variant-numeric:tabular-nums}
+  :global(.odo){display:inline-block;width:.6em;height:1em;overflow:hidden;vertical-align:top}
+  :global(.odo__roll){display:block;transform:translate3d(0,0,0);transition:transform .54s var(--ease)}
+  :global(.odo__digit){display:block;height:1em;line-height:1;text-align:center}
   .counter i{height:1px;background:#ffffff59;width:clamp(62px,6.65vw,125px);position:relative}
   .counter i::before{content:'';height:2px;position:absolute;top:-.5px;left:0;width:33.33%;transform:translateX(calc((var(--page) + var(--pull,0)) * 100%));background:#f3d296;transition:transform .55s var(--ease)}
   .down{position:absolute;left:50%;translate:-50% 0;min-height:44px;font-size:14px;gap:14px;letter-spacing:.18em}
@@ -196,10 +199,11 @@ const scenes = [
   .legend{display:flex;align-items:center;gap:15px;font-size:clamp(12px,.84vw,15px);letter-spacing:.08em;color:#fffaedce;text-shadow:0 1px 4px #120e0d}
   .inspect[hidden]{display:none}
   @media(prefers-reduced-motion:no-preference){
-    .scene-copy .mask span{animation:typeset .78s var(--ease) backwards}
-    .scene-copy .mask+.mask span{animation-delay:.09s}
-    @keyframes typeset{from{transform:translateY(97%)}}
-    .scene-copy p,.scene-copy .explore{animation:arrive .64s .06s var(--ease) backwards}
+    .scene-copy .mask span{animation:handoff-title .72s var(--ease) backwards}
+    .scene-copy .mask+.mask span{animation-delay:.065s}
+    @keyframes handoff-title{from{transform:translate3d(var(--handoff-x,0px),97%,0)}to{transform:translate3d(0,0,0)}}
+    .scene-copy p,.scene-copy .explore{animation:handoff-copy .56s .04s var(--ease) backwards}
+    @keyframes handoff-copy{from{transform:translate3d(var(--handoff-x,0px),12px,0);opacity:.18}to{transform:translate3d(0,0,0);opacity:1}}
   }
   .cover[data-paused] .light i,.cover[data-paused] .down svg{animation-play-state:paused}
   .cover[aria-busy=true] .counter i::before{background:var(--paper)}
@@ -317,9 +321,9 @@ const scenes = [
     .caption{right:11%}
   }
   @media(hover:none) and (prefers-reduced-motion:no-preference){
-    .scene-copy .mask span{animation-duration:.48s}
-    .scene-copy .mask+.mask span{animation-delay:.045s}
-    .scene-copy p,.scene-copy .explore{animation-duration:.36s;animation-delay:0s}
+    .scene-copy .mask span{animation-duration:.46s}
+    .scene-copy .mask+.mask span{animation-delay:.035s}
+    .scene-copy p,.scene-copy .explore{animation-duration:.34s;animation-delay:0s}
     .cover[data-sliding] .light i{animation-play-state:paused}
   }
   .stills{position:relative;display:flex;--size:clamp(58px,5.25vw,92px);--height:clamp(46px,3.7vw,60px);touch-action:pan-y pinch-zoom;user-select:none}

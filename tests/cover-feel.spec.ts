@@ -2,8 +2,7 @@ import { expect,test } from '@playwright/test';
 
 test('横向拖动先露出下一幕，反向回到起点取消，再次拖动完成切换',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
-  // NumberFlow is optional on constrained connections. Test the animated path
-  // deterministically, independently of Chrome's rolling bandwidth estimate.
+  // Keep the rolling counter's animation path deterministic.
   await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g',downlink:8}}));
   await page.goto('/');
   const cover=page.locator('[data-cover]');
@@ -26,7 +25,7 @@ test('横向拖动先露出下一幕，反向回到起点取消，再次拖动�
   await page.mouse.up();
   await expect(active.locator('img')).toHaveAttribute('src',/golden-rose/);
   await expect(cover.locator('.caption')).toHaveText(/刺梨/);
-  await expect(cover.locator('number-flow')).toHaveJSProperty('value',2);
+  await expect(cover.locator('.counter__no')).toHaveAttribute('data-value','02');
   await expect(cover.locator('.scene.front')).toHaveCount(1);
   await expect(cover.locator('.caption > span:visible')).toHaveCount(1);
 });
@@ -111,7 +110,7 @@ test('放大镜支持键盘移动和 Esc，动画关闭后可瞬间换景',async
   await button.press('ArrowLeft');
   await expect(button).toBeFocused();
   await expect(page.getByRole('link',{name:'走进发酵工艺'})).toBeVisible();
-  await expect(page.locator('[data-cover] number-flow')).toHaveCount(0);
+  await expect(page.locator('[data-cover] .counter__no')).toHaveAttribute('data-value','03');
 });
 
 test('企业影集大图可滑动，年份跟随所选档案',async({page})=>{

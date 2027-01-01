@@ -1,6 +1,6 @@
 import BezierEasing from 'bezier-easing';
 import {enablePostDragTap} from './touch-activation';
-import {rollingIndex} from './rolling-index';
+import {odometer} from './native-counter';
 import {allowWarmup} from './network';
 
 interface Pan {
@@ -29,7 +29,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
   const labels=[...root.querySelectorAll<HTMLElement>('.caption > span')];
   const stills=[...root.querySelectorAll<HTMLButtonElement>('[data-scene]')];
   const strip=root.querySelector<HTMLElement>('.stills')!;
-  const index=rollingIndex(root.querySelector<HTMLElement>('.counter span')!,1);
+  const index=odometer(root.querySelector<HTMLElement>('.counter__no')!,1);
   const rail=root.querySelector<HTMLElement>('.counter i')!;
   const glass=root.querySelector<HTMLButtonElement>('[data-magnify]')!;
   enablePostDragTap(glass);
@@ -145,6 +145,7 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     rest();
     current=target;
     root.style.setProperty('--page',String(current));
+    root.style.setProperty('--handoff-x',direction>0?'16px':'-16px');
     index.update(current+1,direction);
     scenes.forEach((scene,i)=>{
       scene.style.zIndex=i===current?'2':i===previous?'1':'0';
@@ -155,15 +156,27 @@ export function coverGestures(root:HTMLElement,reduced:MediaQueryList) {
     });
     if(refocus)text[current].querySelector('a')?.focus({preventScroll:true});
     if(reduced.matches)return rest();
-    const duration=touch.matches
-      ? (dragged ? Math.round(105+190*(1-distance)) : 395)
-      : (dragged ? Math.round(160+295*(1-distance)) : 660);
-    const origin=direction>0?'72% 54%':'28% 54%';
-    const shape=dragged?[start,arc(1,direction)]:
-      ['circle(0% at '+origin+')','circle(110% at '+origin+')'];
-    const timing={duration,easing:dragged?settle:'cubic-bezier(.52,.03,.18,1)'};
-    release=next.animate({clipPath:shape},timing);
-    homeAnimation=scenes[previous].animate({translate:[from,(-direction*4.5)+'% 0']},timing);
+    const duration=dragged
+      ? (touch.matches ? Math.round(105+190*(1-distance)) : Math.round(160+295*(1-distance)))
+      : (touch.matches ? 480 : 720);
+    if(dragged){
+      // Direct manipulation keeps the finger-pinned arc and its directional release.
+      const timing={duration,easing:settle};
+      release=next.animate({clipPath:[start,arc(1,direction)]},timing);
+      homeAnimation=scenes[previous].animate({translate:[from,(-direction*4.5)+'% 0']},timing);
+    }else{
+      // Button, thumbnail and keyboard changes hand off in the travel direction.
+      // Both pictures move together; the incoming copy follows the same vector.
+      const timing={duration,easing:'cubic-bezier(.17,.82,.23,1)'};
+      release=next.animate([
+        {opacity:.08,transform:`translate3d(${direction*2.4}%,0,0) scale(1.024)`},
+        {opacity:1,transform:'translate3d(0,0,0) scale(1)'}
+      ],timing);
+      homeAnimation=scenes[previous].animate([
+        {opacity:1,transform:'translate3d(0,0,0) scale(1)'},
+        {opacity:0,transform:`translate3d(${-direction*1.2}%,0,0) scale(1.012)`}
+      ],{duration:Math.round(duration*.84),easing:timing.easing});
+    }
     release.onfinish=()=>{if(id===revision)rest()};
   }
 

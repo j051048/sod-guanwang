@@ -88,6 +88,8 @@ html[data-theme=night] #site-menu nav :is(a[aria-current],a small){color:var(--g
 .overlay:not(.scrolled) [data-nav-marker]::after{background:#f8d79a}
 .main-nav[data-ready] [data-nav-marker]{transition:transform .4s var(--ease),width .34s var(--ease),opacity .19s}
 .main-nav[data-ready] a::after{display:none}
+.head-contact,.cta,.explore{position:relative;isolation:isolate;overflow:hidden}
+.fx-ink{position:absolute;z-index:-1;pointer-events:none;border-radius:50%;transform:scale(.04);opacity:0;background:radial-gradient(circle,rgb(var(--fx-ink-rgb,49 24 63)/.42) 0%,rgb(var(--fx-ink-rgb,49 24 63)/.22) 36%,rgb(var(--fx-ink-rgb,49 24 63)/0) 72%)}
 .head-contact:active,.cta:active,.explore:active{scale:.97}
 @media(prefers-reduced-motion:no-preference){
   .cta,.explore,.head-contact{transition:background-color .28s,color .25s,scale .28s var(--ease)}

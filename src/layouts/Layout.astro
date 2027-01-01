@@ -123,6 +123,8 @@ const isActive = (s: string) => path === s ? 'page' : undefined;
     <script>
       import { siteMotion } from '../components/site-motion';
       import { readingTools } from '../components/reading-tools';
+      import { pressBloom } from '../components/press-bloom';
+      pressBloom();
       const desktop = window.matchMedia('(min-width: 961px)');
       if(desktop.matches)siteMotion();
       else desktop.addEventListener('change',siteMotion,{once:true});
